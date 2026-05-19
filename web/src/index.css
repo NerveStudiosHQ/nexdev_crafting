@@ -1,0 +1,169 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Font @font-face declarations live in public/fonts.css and load via <link>
+   so the relative ./fonts/ URLs survive NUI serving. */
+
+/* ═══════════════════════════════════════════════════════════════
+   BASE
+   ═══════════════════════════════════════════════════════════════ */
+
+html { color-scheme: normal !important; }
+
+html, body, #root {
+  background: transparent !important;
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  font-size: 14px;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  color: #e4e4e7;
+  user-select: none;
+  overflow: hidden;
+}
+
+#root {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+#root > * { pointer-events: auto; }
+
+code, .font-mono { font-family: 'Roboto Mono', monospace; }
+p { margin: 0; }
+
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+
+.scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+
+/* ═══════════════════════════════════════════════════════════════
+   COMPONENT LAYER
+   ═══════════════════════════════════════════════════════════════ */
+
+@layer components {
+  .ox-panel {
+    background: #0f0f11;
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 14px;
+  }
+
+  .ox-card {
+    background: #15151a;
+    border: 1px solid rgba(255,255,255,0.07);
+    border-radius: 10px;
+  }
+
+  .ox-btn {
+    @apply px-4 py-2 text-[13px] font-semibold rounded-ox transition-all duration-150 inline-flex items-center justify-center gap-2;
+    background: rgba(255,255,255,0.06);
+    border: 1px solid rgba(255,255,255,0.10);
+    color: #fafafa;
+    cursor: pointer;
+  }
+  .ox-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.18); color: #ffffff; }
+  .ox-btn:active { background: rgba(255,255,255,0.08); transform: scale(0.98); }
+
+  .ox-btn-primary {
+    @apply ox-btn;
+    background: #fafafa;
+    border-color: #fafafa;
+    color: #09090b;
+  }
+  .ox-btn-primary:hover { background: #ffffff; border-color: #ffffff; color: #09090b; }
+  .ox-btn-primary:active { background: #d4d4d8; }
+
+  .ox-btn-danger {
+    @apply ox-btn;
+    background: rgba(239,68,68,0.14);
+    border-color: rgba(239,68,68,0.32);
+    color: #fca5a5;
+  }
+  .ox-btn-danger:hover { background: rgba(239,68,68,0.22); border-color: rgba(239,68,68,0.45); color: #fecaca; }
+
+  .ox-input {
+    @apply w-full px-3.5 py-2.5 text-[14px] font-sans font-medium rounded-ox-sm transition-all duration-150 outline-none;
+    background: #09090b;
+    border: 1px solid rgba(255,255,255,0.10);
+    color: #fafafa;
+  }
+  .ox-input::placeholder { color: #71717a; font-weight: 400; }
+  .ox-input:focus { border-color: rgba(255,255,255,0.3); background: #0c0c0f; }
+  .ox-input:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .ox-label {
+    @apply block text-[13px] font-semibold mb-2;
+    color: #d4d4d8;
+  }
+
+  .ox-divider {
+    width: 100%;
+    height: 1px;
+    background: rgba(255,255,255,0.08);
+  }
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   FORM CONTROLS
+   ═══════════════════════════════════════════════════════════════ */
+
+input[type='checkbox'].ox-check {
+  appearance: none;
+  width: 20px; height: 20px;
+  border-radius: 6px;
+  background: #09090b;
+  border: 1.5px solid rgba(255,255,255,0.18);
+  cursor: pointer;
+  position: relative;
+  flex-shrink: 0;
+  transition: all 150ms;
+}
+input[type='checkbox'].ox-check:checked {
+  background: #fafafa;
+  border-color: #fafafa;
+}
+input[type='checkbox'].ox-check:checked::after {
+  content: '';
+  position: absolute;
+  top: 3px; left: 6px;
+  width: 5px; height: 10px;
+  border: solid #09090b;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  height: 6px;
+  border-radius: 9999px;
+  background: rgba(255,255,255,0.08);
+  cursor: pointer;
+}
+input[type='range']::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px; height: 16px;
+  border-radius: 9999px;
+  background: #fafafa;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px #09090b, 0 0 0 4px rgba(255,255,255,0.18);
+}
+input[type='range']::-moz-range-thumb {
+  width: 16px; height: 16px;
+  border-radius: 9999px;
+  background: #fafafa;
+  border: none;
+  cursor: pointer;
+  box-shadow: 0 0 0 3px #09090b, 0 0 0 4px rgba(255,255,255,0.18);
+}

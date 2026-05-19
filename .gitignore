@@ -1,0 +1,45 @@
+# ────────────────────────────────────────────────
+# Node / Bun / Vite
+# ────────────────────────────────────────────────
+node_modules/
+**/node_modules/
+
+# Vite dev cache
+.vite/
+**/.vite/
+.vite-temp/
+
+# Build artifacts you may want to regenerate locally
+# (web/build is COMMITTED on purpose — it's the shipped UI bundle.
+#  Comment the next line back in if you'd rather rebuild from CI.)
+# web/build/
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+bun-debug.log*
+
+# ────────────────────────────────────────────────
+# Editors / IDEs
+# ────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# ────────────────────────────────────────────────
+# OS junk
+# ────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ────────────────────────────────────────────────
+# Local / secret stuff
+# ────────────────────────────────────────────────
+.env
+.env.local
+*.local

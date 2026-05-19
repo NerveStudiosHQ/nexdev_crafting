@@ -1,0 +1,640 @@
+--[[
+    nex-Crafting | Server Main (SQL-normalized)
+    Bench + recipe persistence using normalized tables, crafting flow,
+    XP, access checks, NUI event handlers.
+]]
+
+local Bridge = nexCrafting.Bridge
+local benches = {}
+local recipeGroups = {}
+local allItemsCache = nil
+local allItemsCacheTime = 0
+
+local function genId(prefix)
+    return ('%s_%d_%d'):format(prefix or 'id', os.time(), math.random(10000, 99999))
+end
+
+local function tobool(x) return x == 1 or x == true or x == '1' end
+
+-- ============================================================
+-- Recipe loaders (assemble nested objects from joined rows)
+-- ============================================================
+local function loadIngredientsFor(recipeIds)
+    if #recipeIds == 0 then return {} end
+    local placeholders = string.rep('?,', #recipeIds):sub(1, -2)
+    local rows = MySQL.query.await(
+        ('SELECT recipe_id, item, amount, position FROM nex_crafting_recipe_ingredients WHERE recipe_id IN (%s) ORDER BY position ASC, id ASC'):format(placeholders),
+        recipeIds
+    ) or {}
+
+    local byRecipe = {}
+    for _, row in ipairs(rows) do
+        byRecipe[row.recipe_id] = byRecipe[row.recipe_id] or {}
+        table.insert(byRecipe[row.recipe_id], { item = row.item, amount = row.amount })
+    end
+    return byRecipe
+end
+
+local function loadRecipeGroups()
+    recipeGroups = {}
+
+    local groups = MySQL.query.await('SELECT id, name FROM nex_crafting_recipe_groups') or {}
+    for _, g in ipairs(groups) do
+        recipeGroups[g.id] = { id = g.id, name = g.name, recipes = {} }
+    end
+
+    local recipes = MySQL.query.await([[
+        SELECT id, group_id, name, label, result_item, result_amount, craft_time,
+               required_level, xp_reward, fail_chance, skill_check, position
+        FROM nex_crafting_recipes ORDER BY group_id, position ASC, id ASC
+    ]]) or {}
+
+    local recipeIds, recipeRowById = {}, {}
+    for _, r in ipairs(recipes) do
+        recipeIds[#recipeIds + 1] = r.id
+        recipeRowById[r.id] = r
+    end
+
+    local ingredientsByRecipe = loadIngredientsFor(recipeIds)
+
+    for _, r in ipairs(recipes) do
+        local group = recipeGroups[r.group_id]
+        if group then
+            table.insert(group.recipes, {
+                name = r.name,
+                label = r.label,
+                ingredients = ingredientsByRecipe[r.id] or {},
+                result = { item = r.result_item, amount = r.result_amount },
+                craftTime = r.craft_time,
+                requiredLevel = r.required_level,
+                xpReward = r.xp_reward,
+                failChance = r.fail_chance,
+                skillCheck = tobool(r.skill_check),
+            })
+        end
+    end
+end
+
+-- ============================================================
+-- Bench loaders
+-- ============================================================
+local function loadBenches()
+    benches = {}
+
+    local rows = MySQL.query.await([[
+        SELECT id, name, type, prop_model, coord_x, coord_y, coord_z, heading,
+               access_type, owner_license, owner_name, blip_enabled,
+               skill_check_override, xp_override
+        FROM nex_crafting_benches
+    ]]) or {}
+
+    for _, b in ipairs(rows) do
+        benches[b.id] = {
+            id = b.id,
+            name = b.name,
+            type = b.type,
+            propModel = b.prop_model,
+            coords = { x = b.coord_x, y = b.coord_y, z = b.coord_z },
+            heading = b.heading,
+            accessType = b.access_type,
+            ownerLicense = b.owner_license,
+            ownerName = b.owner_name,
+            blipEnabled = tobool(b.blip_enabled),
+            settings = {
+                skillCheckOverride = tobool(b.skill_check_override),
+                xpOverride = tobool(b.xp_override),
+            },
+            accessData = { groups = {}, jobs = {}, gangs = {}, roles = {} },
+            recipeGroupIds = {},
+            recipes = {},
+        }
+    end
+
+    -- access sub-tables
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, group_name FROM nex_crafting_bench_groups') or {}) do
+        if benches[row.bench_id] then
+            table.insert(benches[row.bench_id].accessData.groups, row.group_name)
+        end
+    end
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, job_name, min_grade FROM nex_crafting_bench_jobs') or {}) do
+        if benches[row.bench_id] then
+            table.insert(benches[row.bench_id].accessData.jobs, { name = row.job_name, minGrade = row.min_grade })
+        end
+    end
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, gang_name, min_grade FROM nex_crafting_bench_gangs') or {}) do
+        if benches[row.bench_id] then
+            table.insert(benches[row.bench_id].accessData.gangs, { name = row.gang_name, minGrade = row.min_grade })
+        end
+    end
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, role_id FROM nex_crafting_bench_discord_roles') or {}) do
+        if benches[row.bench_id] then
+            table.insert(benches[row.bench_id].accessData.roles, row.role_id)
+        end
+    end
+
+    -- recipe group links + flattened recipes
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, group_id FROM nex_crafting_bench_recipe_groups') or {}) do
+        local bench = benches[row.bench_id]
+        if bench then
+            table.insert(bench.recipeGroupIds, row.group_id)
+            local group = recipeGroups[row.group_id]
+            if group then
+                for _, recipe in ipairs(group.recipes) do
+                    table.insert(bench.recipes, recipe)
+                end
+            end
+        end
+    end
+end
+
+-- ============================================================
+-- Bench writer (delete + reinsert sub-tables, simpler than diffing)
+-- ============================================================
+local function writeBench(data)
+    local id = data.id and data.id ~= '' and data.id or genId('bench')
+    data.id = id
+
+    local coords = data.coords or { x = 0, y = 0, z = 0 }
+    local accessData = data.accessData or {}
+    local settings = data.settings or {}
+
+    MySQL.query.await([[
+        INSERT INTO nex_crafting_benches
+            (id, name, type, prop_model, coord_x, coord_y, coord_z, heading,
+             access_type, owner_license, owner_name, blip_enabled,
+             skill_check_override, xp_override)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+        ON DUPLICATE KEY UPDATE
+            name = VALUES(name), type = VALUES(type), prop_model = VALUES(prop_model),
+            coord_x = VALUES(coord_x), coord_y = VALUES(coord_y), coord_z = VALUES(coord_z),
+            heading = VALUES(heading), access_type = VALUES(access_type),
+            owner_license = VALUES(owner_license), owner_name = VALUES(owner_name),
+            blip_enabled = VALUES(blip_enabled),
+            skill_check_override = VALUES(skill_check_override),
+            xp_override = VALUES(xp_override)
+    ]], {
+        id, data.name or 'Unnamed Bench', data.type or 'crafting', data.propModel or 'workbench',
+        coords.x + 0.0, coords.y + 0.0, coords.z + 0.0, (data.heading or 0) + 0.0,
+        data.accessType or 'public', data.ownerLicense, data.ownerName,
+        data.blipEnabled and 1 or 0,
+        settings.skillCheckOverride and 1 or 0,
+        settings.xpOverride and 1 or 0,
+    })
+
+    MySQL.query.await('DELETE FROM nex_crafting_bench_groups WHERE bench_id = ?', { id })
+    for _, g in ipairs(accessData.groups or {}) do
+        MySQL.query.await('INSERT INTO nex_crafting_bench_groups (bench_id, group_name) VALUES (?, ?)', { id, g })
+    end
+
+    MySQL.query.await('DELETE FROM nex_crafting_bench_jobs WHERE bench_id = ?', { id })
+    for _, j in ipairs(accessData.jobs or {}) do
+        if j.name and j.name ~= '' then
+            MySQL.query.await('INSERT INTO nex_crafting_bench_jobs (bench_id, job_name, min_grade) VALUES (?, ?, ?)',
+                { id, j.name, tonumber(j.minGrade) or 0 })
+        end
+    end
+
+    MySQL.query.await('DELETE FROM nex_crafting_bench_gangs WHERE bench_id = ?', { id })
+    for _, gg in ipairs(accessData.gangs or {}) do
+        if gg.name and gg.name ~= '' then
+            MySQL.query.await('INSERT INTO nex_crafting_bench_gangs (bench_id, gang_name, min_grade) VALUES (?, ?, ?)',
+                { id, gg.name, tonumber(gg.minGrade) or 0 })
+        end
+    end
+
+    MySQL.query.await('DELETE FROM nex_crafting_bench_discord_roles WHERE bench_id = ?', { id })
+    for _, r in ipairs(accessData.roles or {}) do
+        MySQL.query.await('INSERT INTO nex_crafting_bench_discord_roles (bench_id, role_id) VALUES (?, ?)', { id, tostring(r) })
+    end
+
+    MySQL.query.await('DELETE FROM nex_crafting_bench_recipe_groups WHERE bench_id = ?', { id })
+    for _, gid in ipairs(data.recipeGroupIds or {}) do
+        MySQL.query.await('INSERT INTO nex_crafting_bench_recipe_groups (bench_id, group_id) VALUES (?, ?)', { id, gid })
+    end
+
+    return id
+end
+
+-- ============================================================
+-- Recipe group writer
+-- ============================================================
+local function writeRecipeGroup(group)
+    if not group.id or group.id == '' then group.id = genId('group') end
+
+    MySQL.query.await([[
+        INSERT INTO nex_crafting_recipe_groups (id, name) VALUES (?, ?)
+        ON DUPLICATE KEY UPDATE name = VALUES(name)
+    ]], { group.id, group.name or 'Unnamed Group' })
+
+    -- delete + reinsert recipes (cascade removes ingredients)
+    MySQL.query.await('DELETE FROM nex_crafting_recipes WHERE group_id = ?', { group.id })
+
+    for position, recipe in ipairs(group.recipes or {}) do
+        local result = recipe.result or {}
+        local insertId = MySQL.insert.await([[
+            INSERT INTO nex_crafting_recipes
+                (group_id, name, label, result_item, result_amount, craft_time,
+                 required_level, xp_reward, fail_chance, skill_check, position)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?)
+        ]], {
+            group.id, recipe.name or '', recipe.label or recipe.name or '',
+            result.item or recipe.name or '', tonumber(result.amount) or 1,
+            tonumber(recipe.craftTime) or 5000,
+            tonumber(recipe.requiredLevel) or 1,
+            tonumber(recipe.xpReward) or 10,
+            tonumber(recipe.failChance) or 10,
+            recipe.skillCheck ~= false and 1 or 0,
+            position,
+        })
+
+        if insertId then
+            for ipos, ing in ipairs(recipe.ingredients or {}) do
+                if ing.item and ing.item ~= '' then
+                    MySQL.query.await([[
+                        INSERT INTO nex_crafting_recipe_ingredients (recipe_id, item, amount, position)
+                        VALUES (?, ?, ?, ?)
+                    ]], { insertId, ing.item, tonumber(ing.amount) or 1, ipos })
+                end
+            end
+        end
+    end
+
+    return group.id
+end
+
+-- ============================================================
+-- Public arrays for callers
+-- ============================================================
+local function getBenchesArray()
+    local list = {}
+    for _, b in pairs(benches) do list[#list + 1] = b end
+    table.sort(list, function(a, b) return (a.name or '') < (b.name or '') end)
+    return list
+end
+
+local function getRecipeGroupsArray()
+    local list = {}
+    for _, g in pairs(recipeGroups) do list[#list + 1] = g end
+    table.sort(list, function(a, b) return (a.name or '') < (b.name or '') end)
+    return list
+end
+
+nexCrafting.GetBench = function(id) return benches[id] end
+nexCrafting.GetAllBenches = getBenchesArray
+nexCrafting.GetAllRecipeGroups = getRecipeGroupsArray
+
+-- ============================================================
+-- XP
+-- ============================================================
+local function getPlayerXP(source)
+    local ident = Bridge.GetIdentifier(source)
+    local row = MySQL.single.await(
+        'SELECT xp, total_crafts, successful_crafts, failed_crafts FROM nex_crafting_xp WHERE identifier = ?',
+        { ident }
+    )
+    return row or { xp = 0, total_crafts = 0, successful_crafts = 0, failed_crafts = 0 }
+end
+
+local function calcLevel(xp)
+    local cfg = nexCrafting.Config.Get('settings.crafting.xpSystem') or {}
+    local perLevel = cfg.xpPerLevel or 100
+    local maxLevel = cfg.maxLevel or 100
+    local lvl = math.floor((xp or 0) / perLevel) + 1
+    if lvl > maxLevel then lvl = maxLevel end
+    return lvl
+end
+
+local function addXP(source, amount)
+    local ident = Bridge.GetIdentifier(source)
+    MySQL.query.await([[
+        INSERT INTO nex_crafting_xp (identifier, xp, total_crafts, successful_crafts)
+        VALUES (?, ?, 1, 1)
+        ON DUPLICATE KEY UPDATE
+            xp = xp + VALUES(xp),
+            total_crafts = total_crafts + 1,
+            successful_crafts = successful_crafts + 1
+    ]], { ident, amount })
+
+    local data = getPlayerXP(source)
+    TriggerClientEvent('nex-crafting:client:xpUpdate', source, data.xp, calcLevel(data.xp))
+end
+
+local function recordFail(source)
+    local ident = Bridge.GetIdentifier(source)
+    MySQL.query.await([[
+        INSERT INTO nex_crafting_xp (identifier, total_crafts, failed_crafts)
+        VALUES (?, 1, 1)
+        ON DUPLICATE KEY UPDATE
+            total_crafts = total_crafts + 1,
+            failed_crafts = failed_crafts + 1
+    ]], { ident })
+end
+
+nexCrafting.GetPlayerXP = getPlayerXP
+nexCrafting.GetPlayerLevel = function(source) return calcLevel(getPlayerXP(source).xp) end
+
+-- ============================================================
+-- Access checks
+-- ============================================================
+local function playerHasBenchAccess(source, bench)
+    if not bench then return false end
+    local accessType = bench.accessType or 'public'
+    if accessType == 'public' then return true end
+
+    local player = Bridge.GetPlayer(source)
+    if not player then return false end
+
+    if accessType == 'private' then
+        return bench.ownerLicense and bench.ownerLicense == player.identifier
+    elseif accessType == 'job' then
+        for _, j in ipairs(bench.accessData and bench.accessData.jobs or {}) do
+            if player.job and player.job.name == j.name and (player.job.grade or 0) >= (j.minGrade or 0) then
+                return true
+            end
+        end
+        return false
+    elseif accessType == 'gang' then
+        for _, g in ipairs(bench.accessData and bench.accessData.gangs or {}) do
+            if player.gang and player.gang.name == g.name and (player.gang.grade or 0) >= (g.minGrade or 0) then
+                return true
+            end
+        end
+        return false
+    elseif accessType == 'group' then
+        return Bridge.HasGroup(source, bench.accessData and bench.accessData.groups or {})
+    elseif accessType == 'discord' then
+        local userRoles = Bridge.GetDiscordRoles(source)
+        for _, role in ipairs(bench.accessData and bench.accessData.roles or {}) do
+            if nexCrafting.TableContains(userRoles, tostring(role)) then return true end
+        end
+        return false
+    end
+
+    return false
+end
+
+nexCrafting.PlayerHasBenchAccess = playerHasBenchAccess
+
+-- ============================================================
+-- All items (cached)
+-- ============================================================
+local function getAllItemsCached()
+    if allItemsCache and (os.time() - allItemsCacheTime) < 60 then
+        return allItemsCache
+    end
+    allItemsCache = nexCrafting.Inventory.GetAllItems() or {}
+    allItemsCacheTime = os.time()
+    return allItemsCache
+end
+
+-- ============================================================
+-- Event handlers
+-- ============================================================
+RegisterNetEvent('nex-crafting:server:saveBench', function(benchData)
+    local src = source
+    if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
+    if type(benchData) ~= 'table' or not benchData.name or benchData.name == '' then return end
+
+    local id = writeBench(benchData)
+    loadBenches() -- refresh in-memory (handles new IDs + cascaded recipe flattening)
+
+    if nexCrafting.Inventory.RegisterBenchStash and benches[id] then
+        nexCrafting.Inventory.RegisterBenchStash(id, benches[id].name)
+    end
+
+    Bridge.Notify(src, { title = 'Crafting', message = 'Bench saved successfully!', type = 'success' })
+    TriggerClientEvent('nex-crafting:client:benchesUpdated', -1, getBenchesArray())
+end)
+
+RegisterNetEvent('nex-crafting:server:deleteBench', function(id)
+    local src = source
+    if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
+    if not id or not benches[id] then return end
+
+    -- CASCADE drops all sub-tables automatically
+    MySQL.query.await('DELETE FROM nex_crafting_benches WHERE id = ?', { id })
+    benches[id] = nil
+
+    Bridge.Notify(src, { title = 'Crafting', message = 'Bench deleted successfully!', type = 'success' })
+    TriggerClientEvent('nex-crafting:client:benchesUpdated', -1, getBenchesArray())
+end)
+
+RegisterNetEvent('nex-crafting:server:saveRecipeGroups', function(groups)
+    local src = source
+    if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
+    if type(groups) ~= 'table' then return end
+
+    local seen = {}
+    for _, group in ipairs(groups) do
+        if group.name and group.name ~= '' then
+            writeRecipeGroup(group)
+            seen[group.id] = true
+        end
+    end
+
+    -- Remove dropped groups
+    for id in pairs(recipeGroups) do
+        if not seen[id] then
+            MySQL.query.await('DELETE FROM nex_crafting_recipe_groups WHERE id = ?', { id })
+        end
+    end
+
+    loadRecipeGroups()
+    loadBenches() -- recipes flattened into benches changed
+    TriggerClientEvent('nex-crafting:client:benchesUpdated', -1, getBenchesArray())
+end)
+
+RegisterNetEvent('nex-crafting:server:saveSettings', function(newSettings)
+    local src = source
+    if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
+    if type(newSettings) ~= 'table' then return end
+
+    if nexCrafting.Config.Save(newSettings) then
+        Bridge.Notify(src, { title = 'Settings', message = 'Settings saved successfully!', type = 'success' })
+        TriggerClientEvent('nex-crafting:client:receiveConfig', -1, nexCrafting.Config.Get())
+    end
+end)
+
+RegisterNetEvent('nex-crafting:server:teleportToBench', function(id)
+    local src = source
+    if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
+    local bench = benches[id]
+    if not bench or not bench.coords then return end
+    Bridge.TeleportPlayer(src, bench.coords)
+end)
+
+RegisterNetEvent('nex-crafting:server:getPlayerInfo', function(playerId)
+    local src = source
+    if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
+    local target = tonumber(playerId)
+    if not target or not GetPlayerName(target) then
+        TriggerClientEvent('nex-crafting:client:receivePlayerInfo', src, nil)
+        return
+    end
+    local player = Bridge.GetPlayer(target)
+    TriggerClientEvent('nex-crafting:client:receivePlayerInfo', src, {
+        name = player and player.name or GetPlayerName(target),
+        license = player and player.identifier or Bridge.GetIdentifier(target),
+    })
+end)
+
+local function sendCreatorData(src)
+    if not src or src == 0 then return end
+    if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then
+        Bridge.Notify(src, { title = 'Crafting', message = 'You do not have permission.', type = 'error' })
+        return
+    end
+
+    local cfg = nexCrafting.Config.Get()
+    TriggerClientEvent('nex-crafting:client:openCreator', src, {
+        benches = getBenchesArray(),
+        benchTypes = cfg.benchTypes,
+        accessTypes = cfg.accessTypes,
+        propModels = cfg.propModels,
+        recipeGroups = getRecipeGroupsArray(),
+        locale = cfg.locale,
+        settings = cfg.settings,
+        itemImagePath = cfg.settings and cfg.settings.oxInventory and cfg.settings.oxInventory.imagePath,
+        allItems = getAllItemsCached(),
+    })
+end
+
+nexCrafting.SendCreatorData = sendCreatorData
+
+RegisterNetEvent('nex-crafting:server:requestCreatorData', function()
+    sendCreatorData(source)
+end)
+
+RegisterNetEvent('nex-crafting:server:requestBenchOpen', function(benchId)
+    local src = source
+    local bench = benches[benchId]
+    if not bench then return end
+
+    if not playerHasBenchAccess(src, bench) then
+        Bridge.Notify(src, { title = 'Crafting', message = 'You do not have access to this bench.', type = 'error' })
+        return
+    end
+
+    local xp = getPlayerXP(src)
+    TriggerClientEvent('nex-crafting:client:openBench', src, {
+        bench = bench,
+        playerXP = { xp = xp.xp or 0 },
+        playerLevel = calcLevel(xp.xp or 0),
+        config = {
+            oxInventory = nexCrafting.Config.Get('settings.oxInventory'),
+            itemImagePath = nexCrafting.Config.Get('settings.oxInventory.imagePath'),
+        },
+        locale = nexCrafting.Config.Get('locale'),
+    })
+end)
+
+RegisterNetEvent('nex-crafting:server:craftRecipe', function(benchId, recipeIndex)
+    local src = source
+    local bench = benches[benchId]
+    if not bench then return end
+    if not playerHasBenchAccess(src, bench) then return end
+
+    local recipe = bench.recipes and bench.recipes[recipeIndex]
+    if not recipe then return end
+
+    local playerLevel = calcLevel(getPlayerXP(src).xp or 0)
+    if (recipe.requiredLevel or 1) > playerLevel then
+        Bridge.Notify(src, { title = 'Crafting', message = 'Your crafting level is too low.', type = 'error' })
+        return
+    end
+
+    local hasAll = nexCrafting.Inventory.HasIngredients(src, recipe.ingredients or {})
+    if not hasAll then
+        Bridge.Notify(src, { title = 'Crafting', message = 'You are missing required materials.', type = 'error' })
+        return
+    end
+
+    if not nexCrafting.Inventory.CanCarryItem(src, recipe.result.item, recipe.result.amount or 1) then
+        Bridge.Notify(src, { title = 'Crafting', message = 'Not enough space in inventory.', type = 'error' })
+        return
+    end
+
+    TriggerClientEvent('nex-crafting:client:beginCraft', src, {
+        benchId = benchId, recipeIndex = recipeIndex, recipe = recipe
+    })
+end)
+
+RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIndex, skillCheckPassed)
+    local src = source
+    local bench = benches[benchId]
+    if not bench then return end
+    if not playerHasBenchAccess(src, bench) then return end
+
+    local recipe = bench.recipes and bench.recipes[recipeIndex]
+    if not recipe then return end
+
+    local hasAll = nexCrafting.Inventory.HasIngredients(src, recipe.ingredients or {})
+    if not hasAll then return end
+
+    local failureCfg = nexCrafting.Config.Get('settings.crafting.failureSystem') or {}
+    local playerLevel = calcLevel(getPlayerXP(src).xp or 0)
+    local failChance = recipe.failChance or failureCfg.baseFailChance or 0
+    failChance = math.max(0, failChance - (playerLevel - 1) * (failureCfg.failChanceReduction or 0))
+
+    local failed = (failureCfg.enabled and math.random(0, 100) < failChance)
+                or (recipe.skillCheck ~= false and skillCheckPassed == false)
+
+    if failed then
+        if failureCfg.enabled and failureCfg.loseItemsOnFail then
+            nexCrafting.Inventory.ConsumePartial(src, recipe.ingredients, failureCfg.losePercentOnFail or 50)
+        end
+        recordFail(src)
+        TriggerClientEvent('nex-crafting:client:craftFinished', src, { success = false, recipe = recipe })
+        Bridge.Notify(src, { title = 'Crafting', message = 'Crafting failed!', type = 'error' })
+        return
+    end
+
+    nexCrafting.Inventory.ConsumeIngredients(src, recipe.ingredients)
+    nexCrafting.Inventory.CreateCraftedItem(src, recipe.result.item, recipe.result.amount or 1, recipe)
+
+    local xpCfg = nexCrafting.Config.Get('settings.crafting.xpSystem') or {}
+    if xpCfg.enabled then
+        addXP(src, recipe.xpReward or xpCfg.xpPerCraft or 10)
+    end
+
+    TriggerClientEvent('nex-crafting:client:craftFinished', src, { success = true, recipe = recipe })
+    Bridge.Notify(src, {
+        title = 'Crafting',
+        message = ('Successfully crafted %s!'):format(recipe.label or recipe.result.item),
+        type = 'success'
+    })
+end)
+
+RegisterNetEvent('nex-crafting:server:requestPlayerXP', function()
+    local src = source
+    local xp = getPlayerXP(src)
+    TriggerClientEvent('nex-crafting:client:xpUpdate', src, xp.xp or 0, calcLevel(xp.xp or 0))
+end)
+
+RegisterNetEvent('nex-crafting:server:requestBenches', function()
+    local src = source
+    TriggerClientEvent('nex-crafting:client:benchesUpdated', src, getBenchesArray())
+end)
+
+-- ============================================================
+-- Lifecycle
+-- ============================================================
+AddEventHandler('onResourceStart', function(resourceName)
+    if resourceName ~= GetCurrentResourceName() then return end
+    Wait(900)
+    loadRecipeGroups()
+    loadBenches()
+
+    if nexCrafting.Inventory.RegisterBenchStash then
+        for id, bench in pairs(benches) do
+            nexCrafting.Inventory.RegisterBenchStash(id, bench.name or 'Bench')
+        end
+    end
+
+    Wait(200)
+    TriggerClientEvent('nex-crafting:client:benchesUpdated', -1, getBenchesArray())
+end)
+
+exports('GetBenches', getBenchesArray)
+exports('GetRecipeGroups', getRecipeGroupsArray)
+exports('GetBench', function(id) return benches[id] end)

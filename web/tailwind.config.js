@@ -22,7 +22,7 @@ export default {
       },
       fontFamily: {
         sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
-        mono: ['Roboto Mono', 'monospace'],
+        mono: ['Inter', 'monospace'],
       },
       borderRadius: {
         ox: '10px',

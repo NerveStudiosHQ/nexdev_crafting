@@ -1,9 +1,8 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
-
-/* Font @font-face declarations live in public/fonts.css and load via <link>
-   so the relative ./fonts/ URLs survive NUI serving. */
 
 /* ═══════════════════════════════════════════════════════════════
    BASE
@@ -36,7 +35,7 @@ html, body, #root {
 
 #root > * { pointer-events: auto; }
 
-code, .font-mono { font-family: 'Roboto Mono', monospace; }
+code, .font-mono { font-family: 'Inter', monospace; }
 p { margin: 0; }
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }

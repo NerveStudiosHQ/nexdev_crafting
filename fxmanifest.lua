@@ -35,6 +35,7 @@ server_scripts {
     'source/server/main.lua',
     'source/server/crafting.lua',
     'source/server/commands.lua',
+    'source/server/version_check.lua',
 }
 
 ui_page 'web/build/index.html'

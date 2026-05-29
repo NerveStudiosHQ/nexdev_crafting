@@ -1,9 +1,11 @@
 import { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { FiPlus, FiSearch, FiFolder, FiEdit2, FiTrash2, FiX } from 'react-icons/fi';
 import { useApp, useT } from '../../../state/AppContext.jsx';
 import { Button } from '../../ui/Primitives.jsx';
 import { ConfirmDelete } from '../../ui/Alert.jsx';
 import { sendToLua } from '../../../lib/nui';
+import { staggerContainer, fadeUp, rowExit } from '../../../lib/motion.js';
 import RecipeGroupModal from '../modals/RecipeGroupModal.jsx';
 
 export default function RecipeGroupsPage({ onClose }) {
@@ -62,41 +64,52 @@ export default function RecipeGroupsPage({ onClose }) {
           />
         </div>
 
-        <div className="space-y-2">
-          {filtered.length === 0 ? (
-            <div className="text-center py-20">
-              <div className="w-16 h-16 mx-auto mb-4 rounded-full border border-white/10 bg-white/[0.03] flex items-center justify-center">
-                <FiFolder className="w-7 h-7 text-zinc-600" />
-              </div>
-              <div className="text-[14px] text-zinc-400 font-medium">{t('noGroupsYet', 'No recipe groups created yet')}</div>
+        {filtered.length === 0 ? (
+          <motion.div
+            initial={{ opacity: 0, y: 12 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
+            className="text-center py-20"
+          >
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full border border-white/10 bg-white/[0.03] flex items-center justify-center ox-float">
+              <FiFolder className="w-7 h-7 text-zinc-600" />
             </div>
-          ) : (
-            filtered.map((group) => (
-              <div
-                key={group.id}
-                className="ox-card px-4 py-3.5 flex items-center justify-between hover:border-white/20 transition-colors"
-              >
-                <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-11 h-11 rounded-ox bg-white/[0.08] border border-white/10 flex items-center justify-center shrink-0">
-                    <FiFolder className="w-5 h-5 text-white" />
-                  </div>
-                  <div className="min-w-0">
-                    <div className="text-[15px] font-semibold text-white truncate">{group.name}</div>
-                    <div className="text-[13px] text-zinc-400 mt-1 tabular-nums">
-                      {(group.recipes || []).length} {t('recipes', 'recipes')}
+            <div className="text-[14px] text-zinc-400 font-medium">{t('noGroupsYet', 'No recipe groups created yet')}</div>
+          </motion.div>
+        ) : (
+          <motion.div variants={staggerContainer(0.05)} initial="hidden" animate="show" className="space-y-2">
+            <AnimatePresence>
+              {filtered.map((group) => (
+                <motion.div
+                  key={group.id}
+                  layout
+                  variants={fadeUp}
+                  exit={rowExit}
+                  whileHover={{ y: -2 }}
+                  className="ox-card ox-card-hover px-4 py-3.5 flex items-center justify-between hover:border-white/20"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-ox bg-white/[0.08] border border-white/10 flex items-center justify-center shrink-0">
+                      <FiFolder className="w-5 h-5 text-white" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-[15px] font-semibold text-white truncate">{group.name}</div>
+                      <div className="text-[13px] text-zinc-400 mt-1 tabular-nums">
+                        {(group.recipes || []).length} {t('recipes', 'recipes')}
+                      </div>
                     </div>
                   </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button icon={FiEdit2} onClick={() => setEditing(group)}>{t('edit', 'Edit')}</Button>
-                  <Button variant="dangerGhost" icon={FiTrash2} onClick={() => setConfirmDel(group)}>
-                    {t('delete', 'Delete')}
-                  </Button>
-                </div>
-              </div>
-            ))
-          )}
-        </div>
+                  <div className="flex items-center gap-2">
+                    <Button icon={FiEdit2} onClick={() => setEditing(group)}>{t('edit', 'Edit')}</Button>
+                    <Button variant="dangerGhost" icon={FiTrash2} onClick={() => setConfirmDel(group)}>
+                      {t('delete', 'Delete')}
+                    </Button>
+                  </div>
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </motion.div>
+        )}
       </div>
 
       <RecipeGroupModal

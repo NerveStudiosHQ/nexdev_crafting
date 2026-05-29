@@ -5,6 +5,17 @@
 @tailwind utilities;
 
 /* ═══════════════════════════════════════════════════════════════
+   THEME ACCENT
+   The panel is monochrome (black + one accent). That accent used to be
+   hard-coded white; it's now this variable so it can be set from the
+   script config (settings.theme.accentColor). Default = white.
+   ═══════════════════════════════════════════════════════════════ */
+
+:root {
+  --ox-accent-rgb: 255 255 255;
+}
+
+/* ═══════════════════════════════════════════════════════════════
    BASE
    ═══════════════════════════════════════════════════════════════ */
 
@@ -40,8 +51,8 @@ p { margin: 0; }
 
 ::-webkit-scrollbar { width: 5px; height: 5px; }
 ::-webkit-scrollbar-track { background: transparent; }
-::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.12); border-radius: 4px; }
-::-webkit-scrollbar-thumb:hover { background: rgba(255,255,255,0.2); }
+::-webkit-scrollbar-thumb { background: rgb(var(--ox-accent-rgb) / 0.12); border-radius: 4px; }
+::-webkit-scrollbar-thumb:hover { background: rgb(var(--ox-accent-rgb) / 0.2); }
 
 .scrollbar-hide { scrollbar-width: none; -ms-overflow-style: none; }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
@@ -53,34 +64,64 @@ p { margin: 0; }
 @layer components {
   .ox-panel {
     background: #0f0f11;
-    border: 1px solid rgba(255,255,255,0.08);
+    border: 1px solid rgb(var(--ox-accent-rgb) / 0.08);
     border-radius: 14px;
+    position: relative;
+    box-shadow: 0 28px 80px -28px rgba(0,0,0,0.8), 0 0 0 1px rgb(var(--ox-accent-rgb) / 0.03);
+  }
+  /* subtle accent sheen along the top edge of every panel */
+  .ox-panel::after {
+    content: '';
+    position: absolute;
+    top: 0; left: 18px; right: 18px;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgb(var(--ox-accent-rgb) / 0.45), transparent);
+    pointer-events: none;
   }
 
   .ox-card {
     background: #15151a;
-    border: 1px solid rgba(255,255,255,0.07);
+    border: 1px solid rgb(var(--ox-accent-rgb) / 0.07);
     border-radius: 10px;
+    transition: border-color 160ms ease, background-color 160ms ease,
+                box-shadow 240ms ease, transform 240ms cubic-bezier(0.16,1,0.3,1);
+  }
+  .ox-card-hover:hover {
+    box-shadow: 0 14px 30px -16px rgba(0,0,0,0.7), 0 0 0 1px rgb(var(--ox-accent-rgb) / 0.12);
   }
 
   .ox-btn {
     @apply px-4 py-2 text-[13px] font-semibold rounded-ox transition-all duration-150 inline-flex items-center justify-center gap-2;
-    background: rgba(255,255,255,0.06);
-    border: 1px solid rgba(255,255,255,0.10);
-    color: #fafafa;
+    background: rgb(var(--ox-accent-rgb) / 0.06);
+    border: 1px solid rgb(var(--ox-accent-rgb) / 0.10);
+    color: rgb(var(--ox-accent-rgb));
     cursor: pointer;
   }
-  .ox-btn:hover { background: rgba(255,255,255,0.12); border-color: rgba(255,255,255,0.18); color: #ffffff; }
-  .ox-btn:active { background: rgba(255,255,255,0.08); transform: scale(0.98); }
+  .ox-btn:hover { background: rgb(var(--ox-accent-rgb) / 0.12); border-color: rgb(var(--ox-accent-rgb) / 0.18); color: rgb(var(--ox-accent-rgb)); }
+  .ox-btn:active { background: rgb(var(--ox-accent-rgb) / 0.08); transform: scale(0.98); }
 
   .ox-btn-primary {
     @apply ox-btn;
-    background: #fafafa;
-    border-color: #fafafa;
+    background: rgb(var(--ox-accent-rgb));
+    border-color: rgb(var(--ox-accent-rgb));
     color: #09090b;
+    position: relative;
+    overflow: hidden;
   }
-  .ox-btn-primary:hover { background: #ffffff; border-color: #ffffff; color: #09090b; }
-  .ox-btn-primary:active { background: #d4d4d8; }
+  /* glossy light sweep across the primary button on hover */
+  .ox-btn-primary::before {
+    content: '';
+    position: absolute;
+    top: 0; left: -60%;
+    width: 38%; height: 100%;
+    background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.45), transparent);
+    transform: skewX(-18deg);
+    opacity: 0;
+    pointer-events: none;
+  }
+  .ox-btn-primary:hover::before { animation: ox-btn-sweep 0.7s ease; }
+  .ox-btn-primary:hover { background: rgb(var(--ox-accent-rgb)); border-color: rgb(var(--ox-accent-rgb)); color: #09090b; }
+  .ox-btn-primary:active { background: rgb(var(--ox-accent-rgb) / 0.82); }
 
   .ox-btn-danger {
     @apply ox-btn;
@@ -93,11 +134,11 @@ p { margin: 0; }
   .ox-input {
     @apply w-full px-3.5 py-2.5 text-[14px] font-sans font-medium rounded-ox-sm transition-all duration-150 outline-none;
     background: #09090b;
-    border: 1px solid rgba(255,255,255,0.10);
-    color: #fafafa;
+    border: 1px solid rgb(var(--ox-accent-rgb) / 0.10);
+    color: rgb(var(--ox-accent-rgb));
   }
   .ox-input::placeholder { color: #71717a; font-weight: 400; }
-  .ox-input:focus { border-color: rgba(255,255,255,0.3); background: #0c0c0f; }
+  .ox-input:focus { border-color: rgb(var(--ox-accent-rgb) / 0.3); background: #0c0c0f; }
   .ox-input:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .ox-label {
@@ -108,7 +149,7 @@ p { margin: 0; }
   .ox-divider {
     width: 100%;
     height: 1px;
-    background: rgba(255,255,255,0.08);
+    background: rgb(var(--ox-accent-rgb) / 0.08);
   }
 }
 
@@ -121,15 +162,15 @@ input[type='checkbox'].ox-check {
   width: 20px; height: 20px;
   border-radius: 6px;
   background: #09090b;
-  border: 1.5px solid rgba(255,255,255,0.18);
+  border: 1.5px solid rgb(var(--ox-accent-rgb) / 0.18);
   cursor: pointer;
   position: relative;
   flex-shrink: 0;
   transition: all 150ms;
 }
 input[type='checkbox'].ox-check:checked {
-  background: #fafafa;
-  border-color: #fafafa;
+  background: rgb(var(--ox-accent-rgb));
+  border-color: rgb(var(--ox-accent-rgb));
 }
 input[type='checkbox'].ox-check:checked::after {
   content: '';
@@ -147,22 +188,67 @@ input[type='range'] {
   width: 100%;
   height: 6px;
   border-radius: 9999px;
-  background: rgba(255,255,255,0.08);
+  background: rgb(var(--ox-accent-rgb) / 0.08);
   cursor: pointer;
 }
 input[type='range']::-webkit-slider-thumb {
   -webkit-appearance: none;
   width: 16px; height: 16px;
   border-radius: 9999px;
-  background: #fafafa;
+  background: rgb(var(--ox-accent-rgb));
   cursor: pointer;
-  box-shadow: 0 0 0 3px #09090b, 0 0 0 4px rgba(255,255,255,0.18);
+  box-shadow: 0 0 0 3px #09090b, 0 0 0 4px rgb(var(--ox-accent-rgb) / 0.18);
 }
 input[type='range']::-moz-range-thumb {
   width: 16px; height: 16px;
   border-radius: 9999px;
-  background: #fafafa;
+  background: rgb(var(--ox-accent-rgb));
   border: none;
   cursor: pointer;
-  box-shadow: 0 0 0 3px #09090b, 0 0 0 4px rgba(255,255,255,0.18);
+  box-shadow: 0 0 0 3px #09090b, 0 0 0 4px rgb(var(--ox-accent-rgb) / 0.18);
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   EFFECTS & MOTION HELPERS
+   ═══════════════════════════════════════════════════════════════ */
+
+@keyframes ox-shimmer {
+  0%   { transform: translateX(-120%); }
+  100% { transform: translateX(260%); }
+}
+@keyframes ox-btn-sweep {
+  0%   { left: -60%; opacity: 0; }
+  18%  { opacity: 1; }
+  100% { left: 130%; opacity: 0; }
+}
+@keyframes ox-pulse-glow {
+  0%, 100% { opacity: 0.35; }
+  50%      { opacity: 0.85; }
+}
+@keyframes ox-float {
+  0%, 100% { transform: translateY(0); }
+  50%      { transform: translateY(-4px); }
+}
+
+/* Soft, blurred accent glow blob (position with Tailwind offset/size utils). */
+.ox-glow {
+  position: absolute;
+  border-radius: 9999px;
+  background: rgb(var(--ox-accent-rgb));
+  filter: blur(48px);
+  opacity: 0.16;
+  pointer-events: none;
+}
+.ox-glow-pulse { animation: ox-pulse-glow 2.4s ease-in-out infinite; }
+.ox-float { animation: ox-float 3s ease-in-out infinite; }
+
+/* Moving gloss sweep — drop onto a filled progress bar (relative + overflow). */
+.ox-sheen { position: relative; overflow: hidden; }
+.ox-sheen::after {
+  content: '';
+  position: absolute;
+  top: 0; bottom: 0; left: 0;
+  width: 45%;
+  background: linear-gradient(90deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  animation: ox-shimmer 1.5s ease-in-out infinite;
 }

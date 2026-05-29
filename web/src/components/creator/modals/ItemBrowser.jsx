@@ -1,8 +1,10 @@
 import { useState } from 'react';
+import { motion } from 'framer-motion';
 import { FiSearch, FiX, FiPackage } from 'react-icons/fi';
 import { Modal } from '../../ui/Primitives.jsx';
 import { useApp } from '../../../state/AppContext.jsx';
 import { getItemImagePath } from '../../../lib/nui';
+import { staggerContainer, fadeUp, spring } from '../../../lib/motion.js';
 
 export default function ItemBrowser({ open, onSelect, onClose }) {
   const { state } = useApp();
@@ -57,12 +59,21 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
         {items.length === 0 ? (
           <div className="text-center py-12 text-[14px] text-zinc-400 font-medium">No items found</div>
         ) : (
-          <div className="grid grid-cols-4 gap-3">
+          <motion.div
+            variants={staggerContainer(0.012, 0.02)}
+            initial="hidden"
+            animate="show"
+            className="grid grid-cols-4 gap-3"
+          >
             {items.map((item) => (
-              <button
+              <motion.button
                 key={item.name}
+                variants={fadeUp}
+                whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.97 }}
+                transition={spring}
                 onClick={() => onSelect && onSelect(item)}
-                className="ox-card p-3 text-left hover:border-white/25 hover:bg-white/[0.03] transition-colors"
+                className="ox-card ox-card-hover p-3 text-left hover:border-white/25 hover:bg-white/[0.03]"
               >
                 <div className="h-16 flex items-center justify-center mb-2.5">
                   <img
@@ -74,9 +85,9 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
                 </div>
                 <div className="text-[13px] font-bold text-white truncate">{item.label || item.name}</div>
                 <div className="text-[11px] text-zinc-400 truncate font-mono mt-0.5">{item.name}</div>
-              </button>
+              </motion.button>
             ))}
-          </div>
+          </motion.div>
         )}
       </div>
     </Modal>

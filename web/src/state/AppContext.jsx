@@ -3,6 +3,31 @@ import { onMessage, sendToLua } from '../lib/nui';
 
 const AppContext = createContext(null);
 
+// Apply the configured accent color to the CSS variable that the whole theme
+// (every text-white / bg-white / border-white utility) is driven by.
+// Accepts hex ('#e11d48', '#fff') or an "r g b" / "r,g,b" triplet.
+function applyAccent(color) {
+  if (!color) return;
+  let h = String(color).trim();
+  let triplet = null;
+
+  if (h.startsWith('#')) {
+    h = h.slice(1);
+    if (h.length === 3) h = h.split('').map((c) => c + c).join('');
+    if (h.length === 6) {
+      const r = parseInt(h.slice(0, 2), 16);
+      const g = parseInt(h.slice(2, 4), 16);
+      const b = parseInt(h.slice(4, 6), 16);
+      if (![r, g, b].some(Number.isNaN)) triplet = `${r} ${g} ${b}`;
+    }
+  } else {
+    const parts = h.split(/[\s,]+/).map(Number);
+    if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) triplet = parts.join(' ');
+  }
+
+  if (triplet) document.documentElement.style.setProperty('--ox-accent-rgb', triplet);
+}
+
 const initialState = {
   view: null, // null | 'creator' | 'bench'
   benches: [],
@@ -35,6 +60,7 @@ export function AppProvider({ children }) {
         case 'openCreator': {
           const itemsObj = data.allItems || {};
           const list = Object.values(itemsObj).sort((a, b) => (a.label || '').localeCompare(b.label || ''));
+          applyAccent(data.settings && data.settings.theme && data.settings.theme.accentColor);
           update({
             view: 'creator',
             benches: data.benches || [],
@@ -55,6 +81,7 @@ export function AppProvider({ children }) {
           update({ view: state.view === 'bench' ? 'bench' : null });
           break;
         case 'openBench':
+          applyAccent(data.config && data.config.accentColor);
           update({
             view: 'bench',
             currentBench: data.bench || null,

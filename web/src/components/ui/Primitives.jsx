@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { FiChevronDown, FiCheck, FiX } from 'react-icons/fi';
+import { spring, fadeUp, useCountUp } from '../../lib/motion.js';
 
 // ───────────────────────────────────────────────────────────
 // Modal
@@ -15,7 +16,7 @@ export function Modal({ open, onClose, children, zIndex = 50, width = 540, close
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2, ease: 'easeOut' }}
-          className="absolute inset-0 bg-black/70 flex items-center justify-center"
+          className="absolute inset-0 bg-black/75 flex items-center justify-center"
           style={{ zIndex }}
           onMouseDown={(e) => closeOnBackdrop && e.target === e.currentTarget && onClose && onClose()}
         >
@@ -73,11 +74,19 @@ export function Button({ variant = 'ghost', className = '', icon: Icon, children
     danger: 'ox-btn-danger',
     dangerGhost: 'ox-btn-danger',
   };
+  const disabled = props.disabled;
   return (
-    <button type="button" className={`${variants[variant]} ${className}`} {...props}>
+    <motion.button
+      type="button"
+      whileHover={disabled ? undefined : { y: -1 }}
+      whileTap={disabled ? undefined : { scale: 0.95 }}
+      transition={spring}
+      className={`${variants[variant]} ${className}`}
+      {...props}
+    >
       {Icon && <Icon className="w-4 h-4" />}
       {children}
-    </button>
+    </motion.button>
   );
 }
 
@@ -268,19 +277,26 @@ export function Tag({ children, onRemove }) {
 // Stat card
 // ───────────────────────────────────────────────────────────
 export function StatCard({ icon: Icon, title, value, hint }) {
+  const shown = useCountUp(value);
   return (
-    <div className="ox-card p-5 relative overflow-hidden">
-      <div className="flex justify-between items-start mb-4">
+    <motion.div
+      variants={fadeUp}
+      whileHover={{ y: -3 }}
+      transition={spring}
+      className="ox-card ox-card-hover p-5 relative overflow-hidden"
+    >
+      <div className="ox-glow w-24 h-24 -top-9 -right-9 ox-glow-pulse" />
+      <div className="flex justify-between items-start mb-4 relative z-10">
         <h3 className="text-[14px] font-semibold text-zinc-300">{title}</h3>
         {Icon && (
-          <div className="w-9 h-9 rounded-ox bg-white border border-white flex items-center justify-center">
+          <div className="w-9 h-9 rounded-ox bg-white border border-white flex items-center justify-center shadow-[0_6px_18px_-4px_rgb(var(--ox-accent-rgb)/0.55)]">
             <Icon className="w-4 h-4 text-black" />
           </div>
         )}
       </div>
-      <div className="text-[34px] font-bold font-mono text-white tabular-nums leading-none">{value}</div>
-      {hint && <div className="text-[13px] text-zinc-500 mt-2">{hint}</div>}
-    </div>
+      <div className="relative z-10 text-[34px] font-bold font-mono text-white tabular-nums leading-none">{shown}</div>
+      {hint && <div className="relative z-10 text-[13px] text-zinc-500 mt-2">{hint}</div>}
+    </motion.div>
   );
 }
 

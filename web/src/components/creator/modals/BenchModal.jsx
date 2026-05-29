@@ -10,6 +10,7 @@ import {
 import { NoticeAlert } from '../../ui/Alert.jsx';
 import { useApp, useT } from '../../../state/AppContext.jsx';
 import { sendToLua } from '../../../lib/nui';
+import { spring } from '../../../lib/motion.js';
 import PropPickerModal from './PropPickerModal.jsx';
 
 const TABS = [
@@ -136,12 +137,19 @@ export default function BenchModal({ open, bench, onClose }) {
               <button
                 key={tb.id}
                 onClick={() => setTab(tb.id)}
-                className={`flex-1 flex items-center justify-center gap-2 px-3 py-2 text-[13px] font-semibold rounded-ox-sm transition-colors ${
-                  active ? 'bg-white text-black' : 'bg-white/[0.04] text-zinc-400 hover:text-white border border-white/10'
+                className={`relative flex-1 flex items-center justify-center gap-2 px-3 py-2 text-[13px] font-semibold rounded-ox-sm transition-colors ${
+                  active ? 'text-black' : 'bg-white/[0.04] text-zinc-400 hover:text-white border border-white/10'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                {t(tb.id, tb.label)}
+                {active && (
+                  <motion.span
+                    layoutId="benchModalTab"
+                    transition={spring}
+                    className="absolute inset-0 rounded-ox-sm bg-white"
+                  />
+                )}
+                <Icon className="w-4 h-4 relative z-10" />
+                <span className="relative z-10">{t(tb.id, tb.label)}</span>
               </button>
             );
           })}

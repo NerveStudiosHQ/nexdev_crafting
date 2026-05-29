@@ -4,6 +4,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { FiSearch, FiX, FiLock, FiZap, FiBox, FiTool, FiAward } from 'react-icons/fi';
 import { useApp, useT } from '../../state/AppContext.jsx';
 import { sendToLua, getItemImagePath } from '../../lib/nui';
+import { staggerContainer, fadeUp, spring } from '../../lib/motion.js';
 import CraftingOverlay from './CraftingOverlay.jsx';
 
 export default function BenchApp() {
@@ -48,10 +49,11 @@ export default function BenchApp() {
       style={{ pointerEvents: hiding ? 'none' : 'auto' }}
       className="ox-panel relative w-[1100px] h-[700px] flex flex-col overflow-hidden shadow-2xl"
     >
+      <div className="ox-glow w-80 h-80 -top-36 right-8" />
       {/* Header */}
-        <header className="px-7 py-5 flex items-center justify-between border-b border-white/10">
+        <header className="relative px-7 py-5 flex items-center justify-between border-b border-white/10">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-ox bg-white border border-white flex items-center justify-center">
+            <div className="w-12 h-12 rounded-ox bg-white border border-white flex items-center justify-center shadow-[0_8px_26px_-6px_rgb(var(--ox-accent-rgb)/0.6)]">
               <FiTool className="w-5 h-5 text-black" />
             </div>
             <div>
@@ -107,7 +109,12 @@ export default function BenchApp() {
               <p className="text-[14px] text-zinc-400 font-medium">{t('noRecipes', 'No recipes available')}</p>
             </div>
           ) : (
-            <div className="grid grid-cols-3 gap-3">
+            <motion.div
+              variants={staggerContainer(0.04)}
+              initial="hidden"
+              animate="show"
+              className="grid grid-cols-3 gap-3"
+            >
               {filtered.map((recipe, idx) => {
                 const globalIndex = recipes.indexOf(recipe);
                 return (
@@ -120,19 +127,8 @@ export default function BenchApp() {
                   />
                 );
               })}
-            </div>
+            </motion.div>
           )}
-        </div>
-
-        <div className="border-t border-white/10 px-7 py-2.5 flex items-center justify-end gap-2 bg-black/20 select-none">
-          <img
-            src="https://r2.fivemanage.com/R7IAid9kRm2Lfcw4iVs2o/ZEX-dev-banner-1000x1000-removebg-preview.png"
-            alt="NEX Development"
-            className="w-5 h-5 object-contain opacity-80"
-            draggable={false}
-          />
-          <span className="text-zinc-500 text-[11px]">Created by</span>
-          <span className="text-zinc-200 text-[12px] font-semibold">NEX Development</span>
         </div>
 
         {createPortal(
@@ -153,12 +149,16 @@ function RecipeCard({ recipe, playerLevel, imagePath, onCraft }) {
   const ingredients = recipe.ingredients || [];
 
   return (
-    <button
+    <motion.button
       type="button"
+      variants={fadeUp}
+      whileHover={locked ? undefined : { y: -4, scale: 1.015 }}
+      whileTap={locked ? undefined : { scale: 0.98 }}
+      transition={spring}
       onClick={locked ? undefined : onCraft}
       disabled={locked}
-      className={`ox-card p-3.5 text-left transition-all ${
-        locked ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer hover:border-white/25 hover:bg-white/[0.03]'
+      className={`ox-card p-3.5 text-left ${
+        locked ? 'opacity-50 cursor-not-allowed' : 'ox-card-hover cursor-pointer hover:border-white/25 hover:bg-white/[0.03]'
       }`}
     >
       <div className="relative w-full h-[100px] bg-black/40 rounded-ox flex items-center justify-center border border-white/10 overflow-hidden mb-3">
@@ -209,6 +209,6 @@ function RecipeCard({ recipe, playerLevel, imagePath, onCraft }) {
           )}
         </div>
       </div>
-    </button>
+    </motion.button>
   );
 }

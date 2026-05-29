@@ -1,6 +1,8 @@
+import { motion } from 'framer-motion';
 import { FiBox, FiX } from 'react-icons/fi';
 import { Modal } from '../../ui/Primitives.jsx';
 import { useApp } from '../../../state/AppContext.jsx';
+import { staggerContainer, fadeUp, spring } from '../../../lib/motion.js';
 
 export default function PropPickerModal({ open, value, onSelect, onClose }) {
   const { state } = useApp();
@@ -28,15 +30,24 @@ export default function PropPickerModal({ open, value, onSelect, onClose }) {
       <div className="ox-divider" />
 
       <div className="p-5">
-        <div className="grid grid-cols-3 gap-3 max-h-[420px] overflow-y-auto scrollbar-hide">
+        <motion.div
+          variants={staggerContainer(0.03)}
+          initial="hidden"
+          animate="show"
+          className="grid grid-cols-3 gap-3 max-h-[420px] overflow-y-auto scrollbar-hide"
+        >
           {Object.entries(state.propModels).map(([key, model]) => {
             const selected = key === value;
             return (
-              <button
+              <motion.button
                 key={key}
+                variants={fadeUp}
+                whileHover={{ y: -3 }}
+                whileTap={{ scale: 0.97 }}
+                transition={spring}
                 onClick={() => onSelect && onSelect(key)}
-                className={`ox-card p-3 text-left transition-all ${
-                  selected ? 'border-white/40 bg-white/[0.06]' : 'hover:border-white/25 hover:bg-white/[0.03]'
+                className={`ox-card p-3 text-left ${
+                  selected ? 'border-white/40 bg-white/[0.06] ring-1 ring-white/30' : 'ox-card-hover hover:border-white/25 hover:bg-white/[0.03]'
                 }`}
               >
                 <div className="h-24 flex items-center justify-center bg-black/40 rounded-ox-sm mb-2.5 overflow-hidden border border-white/10">
@@ -49,10 +60,10 @@ export default function PropPickerModal({ open, value, onSelect, onClose }) {
                 </div>
                 <div className="text-[13px] font-bold text-white truncate">{model.label}</div>
                 <div className="text-[11px] text-zinc-400 truncate font-mono mt-0.5">{model.model || 'No prop'}</div>
-              </button>
+              </motion.button>
             );
           })}
-        </div>
+        </motion.div>
       </div>
     </Modal>
   );

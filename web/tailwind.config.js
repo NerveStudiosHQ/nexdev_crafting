@@ -4,6 +4,10 @@ export default {
   theme: {
     extend: {
       colors: {
+        // The monochrome accent (formerly hard "white") is driven by a CSS
+        // variable so server owners can recolor it via settings.theme.accentColor.
+        // Every text-white / bg-white / border-white/[x] utility follows this.
+        white: 'rgb(var(--ox-accent-rgb, 255 255 255) / <alpha-value>)',
         ox: {
           bg: '#09090b',
           surface: '#0f0f11',

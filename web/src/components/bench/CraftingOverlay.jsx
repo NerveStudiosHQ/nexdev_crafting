@@ -39,7 +39,8 @@ export default function CraftingOverlay() {
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
         className="ox-panel w-[480px] overflow-hidden shadow-2xl"
       >
-        <div className="px-6 pt-5 pb-4">
+        <div className="ox-glow w-56 h-56 -top-24 left-1/2 -translate-x-1/2 ox-glow-pulse" />
+        <div className="relative px-6 pt-5 pb-4">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
               <div className="flex items-center justify-center w-10 h-10 rounded-ox border border-white/15 bg-white/[0.06]">
@@ -62,7 +63,7 @@ export default function CraftingOverlay() {
 
           <div className="h-[8px] rounded-full bg-white/[0.08] overflow-hidden">
             <motion.div
-              className="h-full rounded-full bg-white"
+              className="h-full rounded-full bg-white ox-sheen shadow-[0_0_14px_rgb(var(--ox-accent-rgb)/0.55)]"
               initial={{ width: 0 }}
               animate={{ width: `${percent}%` }}
               transition={{ duration: 0.15, ease: 'linear' }}

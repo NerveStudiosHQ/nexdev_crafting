@@ -12,6 +12,7 @@ shared_scripts {
     'locales/*.lua',
     'settings/runtime.lua',
     'settings/general.lua',
+    'source/shared/definitions.lua',
     'source/shared/bootstrap.lua',
 }
 
@@ -26,6 +27,7 @@ client_scripts {
 
 server_scripts {
     '@oxmysql/lib/MySQL.lua',
+    'source/server/database.lua',
     'source/server/bridge.lua',
     'settings/discord.lua',
     'integrations/inventory.lua',

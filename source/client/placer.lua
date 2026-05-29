@@ -156,7 +156,7 @@ RegisterNetEvent('nex-crafting:client:startPropPlacer', function(data)
     data = data or {}
 
     local propModelKey = data.model or 'workbench'
-    local propModels = nexCrafting.GetConfig('propModels') or {}
+    local propModels = nexCrafting.PropModels or {}
     local modelData = propModels[propModelKey]
     if not modelData or not modelData.model then
         completePlacer(false)

@@ -19,15 +19,6 @@ end
 --   'https://your-cdn.com/images/'         (custom web URL)
 nexCrafting.ItemImagePath = 'nui://ox_inventory/web/images/'
 
-nexCrafting.Defaults = {
-    debug = false,
-    inventory = 'ox_inventory',
-    commands = {
-        creator = 'craftpanel',
-        creatorAlias = 'crp'
-    }
-}
-
 if not IsDuplicityVersion() then
     nexCrafting.ClientConfig = nil
 

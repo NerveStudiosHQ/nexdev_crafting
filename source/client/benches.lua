@@ -91,7 +91,7 @@ end
 local function spawnAll()
     clearAll()
     local settings = nexCrafting.GetConfig('settings') or {}
-    local propModels = nexCrafting.GetConfig('propModels') or {}
+    local propModels = nexCrafting.PropModels or {}
     for _, bench in ipairs(cachedBenches) do spawnBench(bench, settings, propModels) end
 end
 

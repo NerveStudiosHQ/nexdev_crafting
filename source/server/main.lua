@@ -287,6 +287,9 @@ nexCrafting.GetAllRecipeGroups = getRecipeGroupsArray
 -- XP
 -- ============================================================
 local function getPlayerXP(source)
+    if nexCrafting.Database and not nexCrafting.Database.IsReady() then
+        nexCrafting.Database.WaitReady()
+    end
     local ident = Bridge.GetIdentifier(source)
     local row = MySQL.single.await(
         'SELECT xp, total_crafts, successful_crafts, failed_crafts FROM nex_crafting_xp WHERE identifier = ?',
@@ -305,6 +308,9 @@ local function calcLevel(xp)
 end
 
 local function addXP(source, amount)
+    if nexCrafting.Database and not nexCrafting.Database.IsReady() then
+        nexCrafting.Database.WaitReady()
+    end
     local ident = Bridge.GetIdentifier(source)
     MySQL.query.await([[
         INSERT INTO nex_crafting_xp (identifier, xp, total_crafts, successful_crafts)
@@ -320,6 +326,9 @@ local function addXP(source, amount)
 end
 
 local function recordFail(source)
+    if nexCrafting.Database and not nexCrafting.Database.IsReady() then
+        nexCrafting.Database.WaitReady()
+    end
     local ident = Bridge.GetIdentifier(source)
     MySQL.query.await([[
         INSERT INTO nex_crafting_xp (identifier, total_crafts, failed_crafts)
@@ -444,15 +453,15 @@ RegisterNetEvent('nex-crafting:server:saveRecipeGroups', function(groups)
     TriggerClientEvent('nex-crafting:client:benchesUpdated', -1, getBenchesArray())
 end)
 
-RegisterNetEvent('nex-crafting:server:saveSettings', function(newSettings)
+RegisterNetEvent('nex-crafting:server:saveSettings', function()
     local src = source
     if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
-    if type(newSettings) ~= 'table' then return end
-
-    if nexCrafting.Config.Save(newSettings) then
-        Bridge.Notify(src, { title = 'Settings', message = 'Settings saved successfully!', type = 'success' })
-        TriggerClientEvent('nex-crafting:client:receiveConfig', -1, nexCrafting.Config.Get())
-    end
+    -- Config is hand-edited Lua now (settings/general.lua); nothing is written to disk.
+    Bridge.Notify(src, {
+        title = 'Settings',
+        message = 'Settings live in settings/general.lua — edit that file and restart the resource.',
+        type = 'inform'
+    })
 end)
 
 RegisterNetEvent('nex-crafting:server:teleportToBench', function(id)
@@ -485,16 +494,15 @@ local function sendCreatorData(src)
         return
     end
 
-    local cfg = nexCrafting.Config.Get()
     TriggerClientEvent('nex-crafting:client:openCreator', src, {
         benches = getBenchesArray(),
-        benchTypes = cfg.benchTypes,
-        accessTypes = cfg.accessTypes,
-        propModels = cfg.propModels,
+        benchTypes = nexCrafting.BenchTypes,
+        accessTypes = nexCrafting.AccessTypes,
+        propModels = nexCrafting.PropModels,
         recipeGroups = getRecipeGroupsArray(),
-        locale = cfg.locale,
-        settings = cfg.settings,
-        itemImagePath = cfg.settings and cfg.settings.oxInventory and cfg.settings.oxInventory.imagePath,
+        locale = Locales[nexCrafting.Language] or {},
+        settings = nexCrafting.Config.Get('settings'),
+        itemImagePath = nexCrafting.Config.Get('settings.oxInventory.imagePath'),
         allItems = getAllItemsCached(),
     })
 end
@@ -523,8 +531,9 @@ RegisterNetEvent('nex-crafting:server:requestBenchOpen', function(benchId)
         config = {
             oxInventory = nexCrafting.Config.Get('settings.oxInventory'),
             itemImagePath = nexCrafting.Config.Get('settings.oxInventory.imagePath'),
+            accentColor = nexCrafting.Config.Get('settings.theme.accentColor'),
         },
-        locale = nexCrafting.Config.Get('locale'),
+        locale = Locales[nexCrafting.Language] or {},
     })
 end)
 
@@ -621,6 +630,10 @@ end)
 -- ============================================================
 AddEventHandler('onResourceStart', function(resourceName)
     if resourceName ~= GetCurrentResourceName() then return end
+    -- make sure tables exist / columns are healed before we query them
+    if nexCrafting.Database and nexCrafting.Database.EnsureSchema then
+        nexCrafting.Database.EnsureSchema()
+    end
     Wait(900)
     loadRecipeGroups()
     loadBenches()

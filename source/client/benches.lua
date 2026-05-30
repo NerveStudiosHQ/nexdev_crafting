@@ -32,39 +32,70 @@ local function getPropHash(propModel, propModels)
     return data and data.model and joaat(data.model) or nil
 end
 
+-- Resolve how a single bench should be interacted with. A bench can force its
+-- own mode ('target' / 'textui'); anything else inherits the global interaction
+-- settings. This lets one bench use ox_target while another uses a TextUI zone.
+local function benchInteractionType(bench, interaction)
+    local t = bench and bench.interactionType
+    if t == 'target' or t == 'textui' then return t end
+    if interaction.useTarget then return 'target' end
+    if interaction.useMarker then return 'textui' end
+    return 'target'
+end
+
 local function spawnBench(bench, settings, propModels)
     if not bench or not bench.coords then return end
+
+    local interaction = (settings and settings.interaction) or {}
+    local coords = vector3(bench.coords.x + 0.0, bench.coords.y + 0.0, bench.coords.z + 0.0)
+
+    -- Optionally spawn a prop. A bench whose propModel is 'none' (model = false)
+    -- spawns nothing — it's a "zone bench" whose interaction lives at the
+    -- coordinates, so it can be dropped onto a prop that's already in the map.
     local hash = getPropHash(bench.propModel or 'workbench', propModels)
-    if not hash or hash == 0 then return end
+    local obj = nil
+    if hash and hash ~= 0 then
+        RequestModel(hash)
+        local tries = 0
+        while not HasModelLoaded(hash) and tries < 50 do Wait(50); tries = tries + 1 end
+        if HasModelLoaded(hash) then
+            -- Spawn at the EXACT coords the admin chose (visual placement, manual
+            -- entry, or "use current location"). No auto ground-snapping — we
+            -- trust the input.
+            obj = CreateObject(hash, coords.x, coords.y, coords.z, false, false, false)
+            SetEntityHeading(obj, bench.heading or 0.0)
+            FreezeEntityPosition(obj, true)
+            SetEntityAsMissionEntity(obj, true, true)
+            SetModelAsNoLongerNeeded(hash)
+            spawnedProps[bench.id] = obj
+        end
+    end
 
-    RequestModel(hash)
-    local tries = 0
-    while not HasModelLoaded(hash) and tries < 50 do Wait(50); tries = tries + 1 end
-    if not HasModelLoaded(hash) then return end
-
-    -- Spawn at the EXACT coords the admin chose (gizmo placement, manual entry,
-    -- or "use current location"). No auto ground-snapping — we trust the input.
-    local obj = CreateObject(hash, bench.coords.x + 0.0, bench.coords.y + 0.0, bench.coords.z + 0.0, false, false, false)
-    SetEntityHeading(obj, bench.heading or 0.0)
-    FreezeEntityPosition(obj, true)
-    SetEntityAsMissionEntity(obj, true, true)
-    SetModelAsNoLongerNeeded(hash)
-    spawnedProps[bench.id] = obj
-
-    -- ox_target interaction
-    if settings and settings.interaction and settings.interaction.useTarget and exports.ox_target then
-        local zoneId = exports.ox_target:addLocalEntity(obj, {
+    -- ox_target interaction — bound to the prop if we spawned one, otherwise a
+    -- sphere zone at the coordinates (sits on top of an existing world prop).
+    -- 'textui' benches are handled by the marker/TextUI thread instead.
+    if benchInteractionType(bench, interaction) == 'target' and exports.ox_target then
+        local options = {
             {
                 name = 'nex_crafting_open_' .. bench.id,
                 icon = 'fa-solid fa-hammer',
                 label = ('Use %s'):format(bench.name or 'Crafting Bench'),
-                distance = (settings.interaction.interactionDistance or 2.0) + 0.5,
+                distance = (interaction.interactionDistance or 2.0) + 0.5,
                 onSelect = function()
                     TriggerServerEvent('nex-crafting:server:requestBenchOpen', bench.id)
                 end,
             }
-        })
-        targetZones[bench.id] = zoneId
+        }
+        if obj then
+            targetZones[bench.id] = exports.ox_target:addLocalEntity(obj, options)
+        else
+            targetZones[bench.id] = exports.ox_target:addSphereZone({
+                coords = coords,
+                radius = (interaction.interactionDistance or 2.0),
+                debug = false,
+                options = options,
+            })
+        end
     end
 
     -- Map blip
@@ -105,19 +136,31 @@ RegisterNetEvent('nex-crafting:client:openBench', function(data)
     SendNUIMessage(data)
 end)
 
--- Marker fallback when target is disabled
+-- Marker + ox_lib TextUI prompt for any bench resolving to the 'textui' mode
+-- (per-bench override, or the global default). Coordinate-based, so it works
+-- for both spawned-prop benches and "no prop" zone benches alike.
+local textUIBenchId = nil
+local function hideBenchTextUI()
+    if textUIBenchId then
+        lib.hideTextUI()
+        textUIBenchId = nil
+    end
+end
+nexCrafting.HideBenchTextUI = hideBenchTextUI
+
 CreateThread(function()
     while true do
         local sleep = 1000
         local settings = nexCrafting.GetConfig('settings') or {}
         local interaction = settings.interaction or {}
-        if interaction.useMarker and not interaction.useTarget then
+        do
             local playerCoords = GetEntityCoords(PlayerPedId())
             local benches = cachedBenches
             local drawDist = interaction.drawDistance or 10.0
             local interactDist = interaction.interactionDistance or 2.0
+            local nearest, nearestDist = nil, interactDist
             for _, bench in ipairs(benches) do
-                if bench.coords then
+                if bench.coords and benchInteractionType(bench, interaction) == 'textui' then
                     local dist = #(playerCoords - vector3(bench.coords.x, bench.coords.y, bench.coords.z))
                     if dist < drawDist then
                         sleep = 0
@@ -129,17 +172,24 @@ CreateThread(function()
                             ms[1] + 0.0, ms[2] + 0.0, ms[3] + 0.0,
                             mc[1] or 255, mc[2] or 255, mc[3] or 255, mc[4] or 100,
                             false, false, 2, false, nil, nil, false)
-                        if dist < interactDist then
-                            local key = interaction.interactionKey or 38
-                            BeginTextCommandDisplayHelp('STRING')
-                            AddTextComponentSubstringPlayerName(('Press ~INPUT_PICKUP~ to use %s'):format(bench.name or 'Bench'))
-                            EndTextCommandDisplayHelp(0, false, true, -1)
-                            if IsControlJustReleased(0, key) then
-                                TriggerServerEvent('nex-crafting:server:requestBenchOpen', bench.id)
-                            end
+                        if dist < nearestDist then
+                            nearest, nearestDist = bench, dist
                         end
                     end
                 end
+            end
+
+            -- Show the TextUI for the closest in-range bench; press the key to open.
+            if nearest then
+                if textUIBenchId ~= nearest.id then
+                    lib.showTextUI(('Use %s'):format(nearest.name or 'Bench'), { icon = 'hammer' })
+                    textUIBenchId = nearest.id
+                end
+                if IsControlJustReleased(0, interaction.interactionKey or 38) then
+                    TriggerServerEvent('nex-crafting:server:requestBenchOpen', nearest.id)
+                end
+            else
+                hideBenchTextUI()
             end
         end
         Wait(sleep)
@@ -159,7 +209,10 @@ RegisterNetEvent('nex-crafting:client:receiveConfig', function()
 end)
 
 AddEventHandler('onResourceStop', function(resource)
-    if resource == GetCurrentResourceName() then clearAll() end
+    if resource == GetCurrentResourceName() then
+        clearAll()
+        if nexCrafting.HideBenchTextUI then nexCrafting.HideBenchTextUI() end
+    end
 end)
 
 CreateThread(function()

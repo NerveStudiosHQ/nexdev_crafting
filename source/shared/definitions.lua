@@ -27,7 +27,11 @@ nexCrafting.BenchTypes = {
 }
 
 -- Catalog of props shown in the bench prop picker.
+-- `none` spawns NO object — the interaction (ox_target sphere zone, or marker /
+-- ox_lib TextUI when target is off) is attached straight to the coordinates, so
+-- the bench can sit on top of a prop that already exists in the map.
 nexCrafting.PropModels = {
+    none       = { label = 'No Prop (Zone)', model = false,                    image = nil,                                                              offset = { 0, 0, 0 } },
     workbench  = { label = 'Workbench',     model = 'prop_tool_bench02',       image = 'https://r2.fivemanage.com/miUr8TgT4IzYt5CqVZsub/workbench.png',  offset = { 0, 0, 0 } },
     bench004   = { label = 'Bench 004',     model = 'ba_dlc_ba_int2_bench004', image = 'https://r2.fivemanage.com/miUr8TgT4IzYt5CqVZsub/bench004.png',   offset = { 0, 0, 0 } },
     bench04b   = { label = 'Bench 04B',     model = 'xm3_prop_xm3_bench_04b',  image = 'https://r2.fivemanage.com/miUr8TgT4IzYt5CqVZsub/bench04b.png',   offset = { 0, 0, 0 } },

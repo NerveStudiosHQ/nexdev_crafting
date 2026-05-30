@@ -28,6 +28,7 @@ function emptyBench(coords) {
     coords: { x: coords?.x || 0, y: coords?.y || 0, z: coords?.z || 0 },
     heading: 0,
     propModel: 'workbench',
+    interactionType: 'default',
     accessType: 'public',
     accessData: { groups: [], jobs: [], gangs: [], roles: [] },
     ownerLicense: '',
@@ -118,10 +119,10 @@ export default function BenchModal({ open, bench, onClose }) {
 
   return (
     <>
-      <Modal open={open} onClose={onClose} width={620}>
+      <Modal open={open} onClose={onClose} width={620} closeOnBackdrop={false}>
         <div className="px-5 pt-5 pb-4 flex items-center gap-3">
           <div className="w-11 h-11 rounded-ox bg-white border border-white flex items-center justify-center">
-            <FiTool className="w-5 h-5 text-black" />
+            <FiTool className="w-5 h-5 text-accent-fg" />
           </div>
           <div>
             <h3 className="text-[18px] font-bold text-white">{bench ? t('editBench', 'Edit Bench') : t('createBench', 'Create Bench')}</h3>
@@ -138,7 +139,7 @@ export default function BenchModal({ open, bench, onClose }) {
                 key={tb.id}
                 onClick={() => setTab(tb.id)}
                 className={`relative flex-1 flex items-center justify-center gap-2 px-3 py-2 text-[13px] font-semibold rounded-ox-sm transition-colors ${
-                  active ? 'text-black' : 'bg-white/[0.04] text-zinc-400 hover:text-white border border-white/10'
+                  active ? 'text-accent-fg' : 'bg-white/[0.04] text-zinc-400 hover:text-white border border-white/10'
                 }`}
               >
                 {active && (
@@ -222,7 +223,7 @@ export default function BenchModal({ open, bench, onClose }) {
                     icon={FiMove}
                     onClick={() => {
                       update({ placerActive: true });
-                      sendToLua('startPropPlacer', { model: data.propModel, coords: data.coords, heading: data.heading });
+                      sendToLua('startPropPlacer', { model: data.propModel, coords: data.coords, heading: data.heading, isNew: !data.id });
                     }}
                   >
                     Place Visually
@@ -386,7 +387,7 @@ export default function BenchModal({ open, bench, onClose }) {
                         <div className={`w-5 h-5 rounded-[5px] border-2 flex items-center justify-center shrink-0 ${
                           isSelected ? 'bg-white border-white' : 'bg-transparent border-white/30'
                         }`}>
-                          {isSelected && <FiCheck className="w-3 h-3 text-black" strokeWidth={3} />}
+                          {isSelected && <FiCheck className="w-3 h-3 text-accent-fg" strokeWidth={3} />}
                         </div>
                         <div className="flex-1 min-w-0">
                           <div className="text-[14px] font-bold text-white truncate">{g.name}</div>
@@ -401,6 +402,23 @@ export default function BenchModal({ open, bench, onClose }) {
 
           {tab === 'settings' && (
             <div className="space-y-3">
+              <div className="ox-card p-4">
+                <div className="mb-3">
+                  <div className="text-[14px] font-bold text-white">Interaction</div>
+                  <div className="text-[12px] text-zinc-400 mt-1 font-medium">
+                    How players open this bench. "No Prop" benches attach this straight to the spot.
+                  </div>
+                </div>
+                <Dropdown
+                  value={data.interactionType || 'default'}
+                  onChange={(v) => update_({ interactionType: v })}
+                  options={[
+                    { value: 'default', label: 'Global Default' },
+                    { value: 'target', label: 'Target (ox_target)' },
+                    { value: 'textui', label: 'TextUI Zone (press key)' },
+                  ]}
+                />
+              </div>
               <div className="ox-card p-4 flex items-center justify-between">
                 <div>
                   <div className="text-[14px] font-bold text-white">Skill Check Override</div>

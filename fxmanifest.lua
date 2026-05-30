@@ -5,7 +5,7 @@ lua54 'yes'
 name 'nex_crafting'
 author 'NEX Development | Donk'
 description 'Advanced Crafting System — React/Tailwind UI, multi-framework (ESX/QBox/QBCore)'
-version '1.0.2'
+version '1.0.3'
 
 shared_scripts {
     '@ox_lib/init.lua',
@@ -50,7 +50,6 @@ files {
 dependencies {
     'oxmysql',
     'ox_lib',
-    'object_gizmo',
 }
 
 escrow_ignore {

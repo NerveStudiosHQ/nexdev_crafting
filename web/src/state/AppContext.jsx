@@ -3,13 +3,16 @@ import { onMessage, sendToLua } from '../lib/nui';
 
 const AppContext = createContext(null);
 
-// Apply the configured accent color to the CSS variable that the whole theme
-// (every text-white / bg-white / border-white utility) is driven by.
+// Apply the configured accent color to the CSS variables the whole theme is
+// driven by. Every text-white / bg-white / border-white utility + the ox.accent*
+// tokens follow `--ox-accent-rgb`; text that sits ON an accent fill (primary
+// buttons, badges) uses `--ox-accent-fg`, which we set to black or white based
+// on the accent's luminance so it's always readable at any configured color.
 // Accepts hex ('#e11d48', '#fff') or an "r g b" / "r,g,b" triplet.
 function applyAccent(color) {
   if (!color) return;
   let h = String(color).trim();
-  let triplet = null;
+  let rgb = null;
 
   if (h.startsWith('#')) {
     h = h.slice(1);
@@ -18,14 +21,25 @@ function applyAccent(color) {
       const r = parseInt(h.slice(0, 2), 16);
       const g = parseInt(h.slice(2, 4), 16);
       const b = parseInt(h.slice(4, 6), 16);
-      if (![r, g, b].some(Number.isNaN)) triplet = `${r} ${g} ${b}`;
+      if (![r, g, b].some(Number.isNaN)) rgb = [r, g, b];
     }
   } else {
     const parts = h.split(/[\s,]+/).map(Number);
-    if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) triplet = parts.join(' ');
+    if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) rgb = parts;
   }
 
-  if (triplet) document.documentElement.style.setProperty('--ox-accent-rgb', triplet);
+  if (!rgb) return;
+
+  const root = document.documentElement.style;
+  root.setProperty('--ox-accent-rgb', rgb.join(' '));
+
+  // Perceived luminance (WCAG) → readable on-accent text color.
+  const srgb = rgb.map((v) => {
+    const c = v / 255;
+    return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
+  });
+  const lum = 0.2126 * srgb[0] + 0.7152 * srgb[1] + 0.0722 * srgb[2];
+  root.setProperty('--ox-accent-fg', lum > 0.45 ? '9 9 11' : '250 250 250');
 }
 
 const initialState = {
@@ -43,10 +57,13 @@ const initialState = {
   coords: { x: 0, y: 0, z: 0 },
   playerXP: { xp: 0, level: 1 },
   currentBench: null,
-  crafting: null, // { craftTime, recipe, startedAt }
+  inventory: {}, // { [itemName]: count } for ingredients used by the open bench
+  maxCraftAmount: 10, // ceiling for the "craft x N" selector
+  crafting: null, // { craftTime, recipe, startedAt, amount }
   receivedPlayerInfo: null,
   propPlacerResult: null,
   placerActive: false,
+  placerLocked: false, // is the placement ghost locked in place (vs following aim)
 };
 
 export function AppProvider({ children }) {
@@ -86,9 +103,14 @@ export function AppProvider({ children }) {
             view: 'bench',
             currentBench: data.bench || null,
             playerXP: { xp: (data.playerXP && data.playerXP.xp) || 0, level: data.playerLevel || 1 },
+            inventory: data.inventory || {},
+            maxCraftAmount: (data.config && data.config.maxCraftAmount) || 10,
             locale: data.locale || {},
             itemImagePath: (data.config && data.config.itemImagePath) || 'nui://ox_inventory/web/images/',
           });
+          break;
+        case 'updateInventory':
+          update({ inventory: data.inventory || {} });
           break;
         case 'closeBench':
         case 'hideBenchForCrafting':
@@ -104,7 +126,7 @@ export function AppProvider({ children }) {
           update({ playerXP: { xp: data.xp || 0, level: data.level || 1 } });
           break;
         case 'startCrafting':
-          update({ crafting: { craftTime: data.craftTime || 5000, recipe: data.recipe, startedAt: Date.now() } });
+          update({ crafting: { craftTime: data.craftTime || 5000, recipe: data.recipe, startedAt: Date.now(), amount: data.amount || 1 } });
           break;
         case 'craftSuccess':
         case 'craftFailed':
@@ -115,7 +137,10 @@ export function AppProvider({ children }) {
           update({ receivedPlayerInfo: data });
           break;
         case 'hidePropPlacer':
-          update({ placerActive: true });
+          update({ placerActive: true, placerLocked: !!data.locked });
+          break;
+        case 'placerState':
+          update({ placerLocked: !!data.locked });
           break;
         case 'propPlacerComplete':
           update({ placerActive: false, propPlacerResult: data });

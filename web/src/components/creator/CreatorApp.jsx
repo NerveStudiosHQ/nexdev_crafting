@@ -51,7 +51,11 @@ function Sidebar({ current, onSwitch }) {
                 <motion.span
                   layoutId="creatorNavPill"
                   transition={spring}
-                  className="absolute inset-0 rounded-ox-sm bg-white/[0.10] border border-white/10"
+                  className="absolute inset-0 rounded-ox-sm border border-white/25"
+                  style={{
+                    background: 'linear-gradient(120deg, rgb(var(--ox-accent-rgb) / 0.16), rgb(var(--ox-accent-rgb) / 0.04))',
+                    boxShadow: '0 0 0 1px rgb(var(--ox-accent-rgb) / 0.25), 0 10px 28px -14px rgb(var(--ox-accent-rgb) / 0.6)',
+                  }}
                 />
               )}
               <Icon className="w-4 h-4 relative z-10" />
@@ -104,7 +108,7 @@ export default function CreatorApp() {
       exit={{ opacity: 0, scale: 0.97, y: 8 }}
       transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
       style={{ pointerEvents: state.placerActive ? 'none' : 'auto' }}
-      className="ox-panel relative w-[1180px] h-[740px] flex overflow-hidden shadow-2xl"
+      className="ox-panel relative w-[1180px] h-[740px] flex overflow-hidden shadow-panel"
     >
       <div className="ox-glow w-80 h-80 -top-36 -left-24" />
       <Sidebar current={current} onSwitch={setCurrent} />

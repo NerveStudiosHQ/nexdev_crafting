@@ -24,19 +24,22 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
       <div className="px-5 pt-5 pb-3 flex items-center justify-between">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-ox bg-white border border-white flex items-center justify-center">
-            <FiPackage className="w-5 h-5 text-black" />
+            <FiPackage className="w-5 h-5 text-accent-fg" />
           </div>
           <div>
             <h3 className="text-[17px] font-bold text-white">Item Browser</h3>
             <p className="text-[12px] text-zinc-400 mt-0.5 tabular-nums font-semibold">{state.allItemsList.length} items available</p>
           </div>
         </div>
-        <button
+        <motion.button
+          whileHover={{ rotate: 90 }}
+          whileTap={{ scale: 0.9 }}
+          transition={spring}
           onClick={onClose}
           className="w-9 h-9 rounded-ox border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] hover:border-white/20 flex items-center justify-center text-zinc-300 hover:text-white"
         >
           <FiX className="w-4 h-4" />
-        </button>
+        </motion.button>
       </div>
 
       <div className="px-5 pb-3">

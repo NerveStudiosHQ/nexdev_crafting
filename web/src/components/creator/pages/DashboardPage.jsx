@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { FiPackage, FiLayers, FiCrosshair, FiPlus, FiTool, FiX, FiActivity } from 'react-icons/fi';
 import { useApp, useT } from '../../../state/AppContext.jsx';
 import { Button, StatCard } from '../../ui/Primitives.jsx';
-import { staggerContainer, fadeUp } from '../../../lib/motion.js';
+import { staggerContainer, fadeUp, spring } from '../../../lib/motion.js';
 import BenchModal from '../modals/BenchModal.jsx';
 
 function PageHeader({ icon: Icon, title, subtitle, onClose, right }) {
@@ -23,12 +23,15 @@ function PageHeader({ icon: Icon, title, subtitle, onClose, right }) {
       <div className="flex items-center gap-2.5">
         {right}
         {onClose && (
-          <button
+          <motion.button
+            whileHover={{ rotate: 90 }}
+            whileTap={{ scale: 0.9 }}
+            transition={spring}
             onClick={onClose}
             className="w-9 h-9 rounded-ox border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] hover:border-white/20 flex items-center justify-center text-zinc-300 hover:text-white transition-colors"
           >
             <FiX className="w-4 h-4" />
-          </button>
+          </motion.button>
         )}
       </div>
     </div>

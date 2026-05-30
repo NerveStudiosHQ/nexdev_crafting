@@ -232,7 +232,7 @@ export function Dropdown({ value, options, onChange, placeholder, fullWidth = tr
               exit={{ opacity: 0, y: openUpward ? 4 : -4, scale: 0.98 }}
               transition={{ duration: 0.15, ease: [0.16, 1, 0.3, 1] }}
               style={menuStyle}
-              className="overflow-y-auto bg-[#141416] border border-white/10 rounded-ox shadow-2xl"
+              className="overflow-y-auto bg-[#141416] border border-white/10 rounded-ox shadow-modal"
             >
               {options.map((opt) => (
                 <button
@@ -290,7 +290,7 @@ export function StatCard({ icon: Icon, title, value, hint }) {
         <h3 className="text-[14px] font-semibold text-zinc-300">{title}</h3>
         {Icon && (
           <div className="w-9 h-9 rounded-ox bg-white border border-white flex items-center justify-center shadow-[0_6px_18px_-4px_rgb(var(--ox-accent-rgb)/0.55)]">
-            <Icon className="w-4 h-4 text-black" />
+            <Icon className="w-4 h-4 text-accent-fg" />
           </div>
         )}
       </div>

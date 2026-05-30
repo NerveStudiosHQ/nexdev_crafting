@@ -1,14 +1,16 @@
-// Shared framer-motion presets + helpers so every menu animates with one
-// consistent, springy vocabulary instead of ad-hoc per-component values.
+// Shared framer-motion presets + hooks so every surface animates with one
+// consistent, springy vocabulary.
 import { useEffect, useRef, useState } from 'react';
+import { useMotionValue, useSpring } from 'framer-motion';
 
 export const EASE = [0.16, 1, 0.3, 1];
 
 export const spring = { type: 'spring', stiffness: 420, damping: 32, mass: 0.7 };
 export const softSpring = { type: 'spring', stiffness: 260, damping: 26 };
+export const snappy = { type: 'spring', stiffness: 600, damping: 30 };
 
 // Container that staggers its children in. Use with initial="hidden" animate="show".
-export const staggerContainer = (staggerChildren = 0.05, delayChildren = 0.05) => ({
+export const staggerContainer = (staggerChildren = 0.05, delayChildren = 0.04) => ({
   hidden: {},
   show: { transition: { staggerChildren, delayChildren } },
 });
@@ -16,7 +18,7 @@ export const staggerContainer = (staggerChildren = 0.05, delayChildren = 0.05) =
 // A list/grid item that fades + lifts in.
 export const fadeUp = {
   hidden: { opacity: 0, y: 14 },
-  show: { opacity: 1, y: 0, transition: { duration: 0.36, ease: EASE } },
+  show: { opacity: 1, y: 0, transition: { duration: 0.4, ease: EASE } },
 };
 
 export const fadeIn = {
@@ -25,8 +27,15 @@ export const fadeIn = {
 };
 
 export const scaleIn = {
-  hidden: { opacity: 0, scale: 0.94, y: 10 },
+  hidden: { opacity: 0, scale: 0.96, y: 8 },
   show: { opacity: 1, scale: 1, y: 0, transition: { duration: 0.32, ease: EASE } },
+};
+
+// Directional slide for tab/page transitions. Pass direction via `custom`.
+export const slideVariants = {
+  hidden: (dir = 1) => ({ opacity: 0, x: 26 * dir, filter: 'blur(5px)' }),
+  show: { opacity: 1, x: 0, filter: 'blur(0px)', transition: { duration: 0.34, ease: EASE } },
+  exit: (dir = 1) => ({ opacity: 0, x: -26 * dir, filter: 'blur(5px)', transition: { duration: 0.2, ease: 'easeIn' } }),
 };
 
 // Exit used by list rows so deletions animate out instead of snapping.
@@ -34,7 +43,7 @@ export const rowExit = { opacity: 0, x: -16, scale: 0.97, transition: { duration
 
 // Smoothly counts a number up from its previous value (eased). Returns the
 // integer to render. Falls back to the raw value for non-numbers.
-export function useCountUp(target = 0, duration = 750) {
+export function useCountUp(target = 0, duration = 800) {
   const numeric = typeof target === 'number' ? target : Number(target);
   const isNum = !Number.isNaN(numeric);
   const [value, setValue] = useState(isNum ? numeric : 0);
@@ -60,4 +69,27 @@ export function useCountUp(target = 0, duration = 750) {
   }, [numeric, isNum, duration]);
 
   return isNum ? value : target;
+}
+
+// Pointer-driven 3D tilt. Spread `handlers` on a motion element and apply
+// `style` (rotateX/rotateY + perspective). `max` = max tilt in degrees.
+export function useTilt(max = 8) {
+  const rx = useMotionValue(0);
+  const ry = useMotionValue(0);
+  const rotateX = useSpring(rx, { stiffness: 300, damping: 22 });
+  const rotateY = useSpring(ry, { stiffness: 300, damping: 22 });
+
+  const onMouseMove = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = (e.clientX - r.left) / r.width - 0.5;
+    const py = (e.clientY - r.top) / r.height - 0.5;
+    ry.set(px * max * 2);
+    rx.set(-py * max * 2);
+  };
+  const onMouseLeave = () => { rx.set(0); ry.set(0); };
+
+  return {
+    handlers: { onMouseMove, onMouseLeave },
+    style: { rotateX, rotateY, transformPerspective: 900 },
+  };
 }

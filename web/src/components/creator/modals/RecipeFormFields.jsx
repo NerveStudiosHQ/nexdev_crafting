@@ -5,7 +5,7 @@ import ItemBrowser from './ItemBrowser.jsx';
 
 export function emptyRecipe() {
   return {
-    name: '', label: '',
+    name: '', label: '', description: '',
     ingredients: [],
     result: { item: '', amount: 1 },
     craftTime: 5000,
@@ -72,6 +72,17 @@ export default function RecipeFormFields({ recipe, onChange }) {
           </div>
         </div>
         <Input label="Display Label" placeholder="e.g., Lockpick" value={recipe.label || ''} onChange={(e) => update({ label: e.target.value })} />
+      </div>
+
+      <div>
+        <label className="ox-label">Description</label>
+        <textarea
+          className="ox-input resize-none h-[68px] leading-snug"
+          placeholder="Shown in the expanded crafting view (optional)"
+          maxLength={255}
+          value={recipe.description || ''}
+          onChange={(e) => update({ description: e.target.value })}
+        />
       </div>
 
       <div>

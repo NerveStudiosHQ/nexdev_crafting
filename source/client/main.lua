@@ -69,14 +69,18 @@ RegisterNetEvent('nex-crafting:client:beginCraft', function(data)
     local cfg = nexCrafting.GetConfig('settings.crafting') or {}
     local animCfg = (cfg.animations and cfg.animations.crafting) or { dict = 'mini@repair', anim = 'fixing_a_player', duration = 5000 }
     local sounds = cfg.sounds or {}
-    local craftTime = (data.recipe and data.recipe.craftTime) or animCfg.duration or 5000
+    local amount = math.max(1, math.floor(tonumber(data.amount) or 1))
+    -- One batch craft takes proportionally longer (unless disabled in config),
+    -- so crafting 5 at once still feels like 5 crafts, not an instant payout.
+    local baseTime = (data.recipe and data.recipe.craftTime) or animCfg.duration or 5000
+    local craftTime = cfg.scaleCraftTimeWithAmount ~= false and (baseTime * amount) or baseTime
 
     playSound(sounds.craftStart)
     playAnim(animCfg.dict, animCfg.anim, craftTime)
 
     -- Tell the UI to fade the bench panel out and show its own progress overlay,
     -- then release NUI focus so the player sees the world during crafting.
-    SendNUIMessage({ action = 'startCrafting', craftTime = craftTime, recipe = data.recipe })
+    SendNUIMessage({ action = 'startCrafting', craftTime = craftTime, recipe = data.recipe, amount = amount })
     SetNuiFocus(false, false)
 
     -- Manual timed wait with control lockdown — replaces lib.progressBar's
@@ -124,7 +128,7 @@ RegisterNetEvent('nex-crafting:client:beginCraft', function(data)
         skillPassed = lib.skillCheck(difficulty, inputs)
     end
 
-    TriggerServerEvent('nex-crafting:server:completeCraft', data.benchId, data.recipeIndex, skillPassed)
+    TriggerServerEvent('nex-crafting:server:completeCraft', data.benchId, data.recipeIndex, skillPassed, amount)
 end)
 
 RegisterNetEvent('nex-crafting:client:craftFinished', function(data)
@@ -143,6 +147,12 @@ end)
 
 RegisterNetEvent('nex-crafting:client:xpUpdate', function(xp, level)
     SendNUIMessage({ action = 'updateXP', xp = xp or 0, level = level or 1 })
+end)
+
+-- Refreshed ingredient counts after a craft so the expanded recipe view shows
+-- accurate have/need totals and an up-to-date "craft up to N" ceiling.
+RegisterNetEvent('nex-crafting:client:benchInventory', function(inventory)
+    SendNUIMessage({ action = 'updateInventory', inventory = inventory or {} })
 end)
 
 RegisterNetEvent('nex-crafting:client:receivePlayerInfo', function(data)

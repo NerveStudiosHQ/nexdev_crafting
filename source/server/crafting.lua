@@ -4,10 +4,11 @@
     re-usable helpers and a programmatic crafting export for other resources.
 ]]
 
-local function craftFor(source, benchId, recipeIndex, skillCheckPassed)
-    TriggerEvent('nex-crafting:server:craftRecipe', benchId, recipeIndex)
+local function craftFor(source, benchId, recipeIndex, skillCheckPassed, amount)
+    amount = amount or 1
+    TriggerEvent('nex-crafting:server:craftRecipe', benchId, recipeIndex, amount)
     if skillCheckPassed ~= nil then
-        TriggerEvent('nex-crafting:server:completeCraft', benchId, recipeIndex, skillCheckPassed)
+        TriggerEvent('nex-crafting:server:completeCraft', benchId, recipeIndex, skillCheckPassed, amount)
     end
 end
 

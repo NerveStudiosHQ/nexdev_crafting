@@ -80,7 +80,7 @@ end)
 
 RegisterNUICallback('craftItem', function(data, setCb)
     if not activeBenchId then return cb(setCb) end
-    TriggerServerEvent('nex-crafting:server:craftRecipe', activeBenchId, data.recipeIndex)
+    TriggerServerEvent('nex-crafting:server:craftRecipe', activeBenchId, data.recipeIndex, data.amount or 1)
     cb(setCb)
 end)
 

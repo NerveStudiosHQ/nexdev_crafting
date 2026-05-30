@@ -44,7 +44,7 @@ local function loadRecipeGroups()
     end
 
     local recipes = MySQL.query.await([[
-        SELECT id, group_id, name, label, result_item, result_amount, craft_time,
+        SELECT id, group_id, name, label, description, result_item, result_amount, craft_time,
                required_level, xp_reward, fail_chance, skill_check, position
         FROM nex_crafting_recipes ORDER BY group_id, position ASC, id ASC
     ]]) or {}
@@ -63,6 +63,7 @@ local function loadRecipeGroups()
             table.insert(group.recipes, {
                 name = r.name,
                 label = r.label,
+                description = r.description,
                 ingredients = ingredientsByRecipe[r.id] or {},
                 result = { item = r.result_item, amount = r.result_amount },
                 craftTime = r.craft_time,
@@ -84,7 +85,7 @@ local function loadBenches()
     local rows = MySQL.query.await([[
         SELECT id, name, type, prop_model, coord_x, coord_y, coord_z, heading,
                access_type, owner_license, owner_name, blip_enabled,
-               skill_check_override, xp_override
+               skill_check_override, xp_override, interaction_type
         FROM nex_crafting_benches
     ]]) or {}
 
@@ -100,6 +101,7 @@ local function loadBenches()
             ownerLicense = b.owner_license,
             ownerName = b.owner_name,
             blipEnabled = tobool(b.blip_enabled),
+            interactionType = b.interaction_type or 'default',
             settings = {
                 skillCheckOverride = tobool(b.skill_check_override),
                 xpOverride = tobool(b.xp_override),
@@ -158,12 +160,15 @@ local function writeBench(data)
     local accessData = data.accessData or {}
     local settings = data.settings or {}
 
+    local interactionType = data.interactionType
+    if interactionType ~= 'target' and interactionType ~= 'textui' then interactionType = nil end
+
     MySQL.query.await([[
         INSERT INTO nex_crafting_benches
             (id, name, type, prop_model, coord_x, coord_y, coord_z, heading,
              access_type, owner_license, owner_name, blip_enabled,
-             skill_check_override, xp_override)
-        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+             skill_check_override, xp_override, interaction_type)
+        VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ON DUPLICATE KEY UPDATE
             name = VALUES(name), type = VALUES(type), prop_model = VALUES(prop_model),
             coord_x = VALUES(coord_x), coord_y = VALUES(coord_y), coord_z = VALUES(coord_z),
@@ -171,7 +176,8 @@ local function writeBench(data)
             owner_license = VALUES(owner_license), owner_name = VALUES(owner_name),
             blip_enabled = VALUES(blip_enabled),
             skill_check_override = VALUES(skill_check_override),
-            xp_override = VALUES(xp_override)
+            xp_override = VALUES(xp_override),
+            interaction_type = VALUES(interaction_type)
     ]], {
         id, data.name or 'Unnamed Bench', data.type or 'crafting', data.propModel or 'workbench',
         coords.x + 0.0, coords.y + 0.0, coords.z + 0.0, (data.heading or 0) + 0.0,
@@ -179,6 +185,7 @@ local function writeBench(data)
         data.blipEnabled and 1 or 0,
         settings.skillCheckOverride and 1 or 0,
         settings.xpOverride and 1 or 0,
+        interactionType,
     })
 
     MySQL.query.await('DELETE FROM nex_crafting_bench_groups WHERE bench_id = ?', { id })
@@ -233,11 +240,12 @@ local function writeRecipeGroup(group)
         local result = recipe.result or {}
         local insertId = MySQL.insert.await([[
             INSERT INTO nex_crafting_recipes
-                (group_id, name, label, result_item, result_amount, craft_time,
+                (group_id, name, label, description, result_item, result_amount, craft_time,
                  required_level, xp_reward, fail_chance, skill_check, position)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
         ]], {
             group.id, recipe.name or '', recipe.label or recipe.name or '',
+            recipe.description or nil,
             result.item or recipe.name or '', tonumber(result.amount) or 1,
             tonumber(recipe.craftTime) or 5000,
             tonumber(recipe.requiredLevel) or 1,
@@ -307,19 +315,21 @@ local function calcLevel(xp)
     return lvl
 end
 
-local function addXP(source, amount)
+local function addXP(source, amount, crafts)
     if nexCrafting.Database and not nexCrafting.Database.IsReady() then
         nexCrafting.Database.WaitReady()
     end
+    -- A batch craft counts as `crafts` successful crafts for the stats columns.
+    crafts = math.max(1, math.floor(tonumber(crafts) or 1))
     local ident = Bridge.GetIdentifier(source)
     MySQL.query.await([[
         INSERT INTO nex_crafting_xp (identifier, xp, total_crafts, successful_crafts)
-        VALUES (?, ?, 1, 1)
+        VALUES (?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
             xp = xp + VALUES(xp),
-            total_crafts = total_crafts + 1,
-            successful_crafts = successful_crafts + 1
-    ]], { ident, amount })
+            total_crafts = total_crafts + VALUES(total_crafts),
+            successful_crafts = successful_crafts + VALUES(successful_crafts)
+    ]], { ident, amount, crafts, crafts })
 
     local data = getPlayerXP(source)
     TriggerClientEvent('nex-crafting:client:xpUpdate', source, data.xp, calcLevel(data.xp))
@@ -383,6 +393,33 @@ local function playerHasBenchAccess(source, bench)
 end
 
 nexCrafting.PlayerHasBenchAccess = playerHasBenchAccess
+
+-- ============================================================
+-- Batch crafting helpers
+-- ============================================================
+-- Server-authoritative ceiling on how many of a recipe can be crafted in one
+-- batch. The UI also caps its quantity selector to this, but we re-clamp here
+-- so a tampered NUI payload can never craft more than allowed.
+local function getMaxCraftAmount()
+    local n = tonumber(nexCrafting.Config.Get('settings.crafting.maxCraftAmount')) or 10
+    return math.max(1, math.floor(n))
+end
+
+local function clampCraftAmount(amount)
+    amount = math.floor(tonumber(amount) or 1)
+    if amount < 1 then amount = 1 end
+    local maxAmount = getMaxCraftAmount()
+    if amount > maxAmount then amount = maxAmount end
+    return amount
+end
+
+-- Re-read how many of each ingredient the player holds and push it to the UI,
+-- so the expanded recipe view stays accurate after a craft consumes materials.
+local function pushBenchInventory(src, bench)
+    if not bench then return end
+    TriggerClientEvent('nex-crafting:client:benchInventory', src,
+        nexCrafting.Inventory.BuildIngredientCounts(src, bench.recipes or {}))
+end
 
 -- ============================================================
 -- All items (cached)
@@ -528,16 +565,20 @@ RegisterNetEvent('nex-crafting:server:requestBenchOpen', function(benchId)
         bench = bench,
         playerXP = { xp = xp.xp or 0 },
         playerLevel = calcLevel(xp.xp or 0),
+        -- How many of each ingredient the player holds right now, so the UI can
+        -- show have/need per material and offer "craft x N up to what you have".
+        inventory = nexCrafting.Inventory.BuildIngredientCounts(src, bench.recipes or {}),
         config = {
             oxInventory = nexCrafting.Config.Get('settings.oxInventory'),
             itemImagePath = nexCrafting.Config.Get('settings.oxInventory.imagePath'),
             accentColor = nexCrafting.Config.Get('settings.theme.accentColor'),
+            maxCraftAmount = getMaxCraftAmount(),
         },
         locale = Locales[nexCrafting.Language] or {},
     })
 end)
 
-RegisterNetEvent('nex-crafting:server:craftRecipe', function(benchId, recipeIndex)
+RegisterNetEvent('nex-crafting:server:craftRecipe', function(benchId, recipeIndex, amount)
     local src = source
     local bench = benches[benchId]
     if not bench then return end
@@ -545,6 +586,8 @@ RegisterNetEvent('nex-crafting:server:craftRecipe', function(benchId, recipeInde
 
     local recipe = bench.recipes and bench.recipes[recipeIndex]
     if not recipe then return end
+
+    amount = clampCraftAmount(amount)
 
     local playerLevel = calcLevel(getPlayerXP(src).xp or 0)
     if (recipe.requiredLevel or 1) > playerLevel then
@@ -552,23 +595,24 @@ RegisterNetEvent('nex-crafting:server:craftRecipe', function(benchId, recipeInde
         return
     end
 
-    local hasAll = nexCrafting.Inventory.HasIngredients(src, recipe.ingredients or {})
+    local hasAll = nexCrafting.Inventory.HasIngredients(src, recipe.ingredients or {}, amount)
     if not hasAll then
         Bridge.Notify(src, { title = 'Crafting', message = 'You are missing required materials.', type = 'error' })
+        pushBenchInventory(src, bench)
         return
     end
 
-    if not nexCrafting.Inventory.CanCarryItem(src, recipe.result.item, recipe.result.amount or 1) then
+    if not nexCrafting.Inventory.CanCarryItem(src, recipe.result.item, (recipe.result.amount or 1) * amount) then
         Bridge.Notify(src, { title = 'Crafting', message = 'Not enough space in inventory.', type = 'error' })
         return
     end
 
     TriggerClientEvent('nex-crafting:client:beginCraft', src, {
-        benchId = benchId, recipeIndex = recipeIndex, recipe = recipe
+        benchId = benchId, recipeIndex = recipeIndex, recipe = recipe, amount = amount
     })
 end)
 
-RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIndex, skillCheckPassed)
+RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIndex, skillCheckPassed, amount)
     local src = source
     local bench = benches[benchId]
     if not bench then return end
@@ -577,8 +621,15 @@ RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIn
     local recipe = bench.recipes and bench.recipes[recipeIndex]
     if not recipe then return end
 
-    local hasAll = nexCrafting.Inventory.HasIngredients(src, recipe.ingredients or {})
-    if not hasAll then return end
+    -- `amount` is appended LAST so the legacy CraftForPlayer export (which calls
+    -- this with 3 args) keeps working — amount is nil there and clamps to 1.
+    amount = clampCraftAmount(amount)
+
+    local hasAll = nexCrafting.Inventory.HasIngredients(src, recipe.ingredients or {}, amount)
+    if not hasAll then
+        pushBenchInventory(src, bench)
+        return
+    end
 
     local failureCfg = nexCrafting.Config.Get('settings.crafting.failureSystem') or {}
     local playerLevel = calcLevel(getPlayerXP(src).xp or 0)
@@ -590,28 +641,32 @@ RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIn
 
     if failed then
         if failureCfg.enabled and failureCfg.loseItemsOnFail then
-            nexCrafting.Inventory.ConsumePartial(src, recipe.ingredients, failureCfg.losePercentOnFail or 50)
+            nexCrafting.Inventory.ConsumePartial(src, recipe.ingredients, failureCfg.losePercentOnFail or 50, amount)
         end
         recordFail(src)
         TriggerClientEvent('nex-crafting:client:craftFinished', src, { success = false, recipe = recipe })
         Bridge.Notify(src, { title = 'Crafting', message = 'Crafting failed!', type = 'error' })
+        pushBenchInventory(src, bench)
         return
     end
 
-    nexCrafting.Inventory.ConsumeIngredients(src, recipe.ingredients)
-    nexCrafting.Inventory.CreateCraftedItem(src, recipe.result.item, recipe.result.amount or 1, recipe)
+    nexCrafting.Inventory.ConsumeIngredients(src, recipe.ingredients, amount)
+    nexCrafting.Inventory.CreateCraftedItem(src, recipe.result.item, (recipe.result.amount or 1) * amount, recipe)
 
     local xpCfg = nexCrafting.Config.Get('settings.crafting.xpSystem') or {}
     if xpCfg.enabled then
-        addXP(src, recipe.xpReward or xpCfg.xpPerCraft or 10)
+        addXP(src, (recipe.xpReward or xpCfg.xpPerCraft or 10) * amount, amount)
     end
 
-    TriggerClientEvent('nex-crafting:client:craftFinished', src, { success = true, recipe = recipe })
+    TriggerClientEvent('nex-crafting:client:craftFinished', src, { success = true, recipe = recipe, amount = amount })
     Bridge.Notify(src, {
         title = 'Crafting',
-        message = ('Successfully crafted %s!'):format(recipe.label or recipe.result.item),
+        message = amount > 1
+            and ('Successfully crafted %dx %s!'):format(amount * (recipe.result.amount or 1), recipe.label or recipe.result.item)
+            or  ('Successfully crafted %s!'):format(recipe.label or recipe.result.item),
         type = 'success'
     })
+    pushBenchInventory(src, bench)
 end)
 
 RegisterNetEvent('nex-crafting:server:requestPlayerXP', function()

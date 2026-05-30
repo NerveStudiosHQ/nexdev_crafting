@@ -16,7 +16,7 @@ nexCrafting.ConfigData = {
         -- Set accentColor to any hex color to recolor the whole UI, e.g.
         -- '#FFFFFF' (white, default), '#E11D48' (red), '#F59E0B' (gold), '#3B82F6' (blue).
         theme = {
-            accentColor = '#FFFFFF',
+            accentColor = '#3B82F6',
         },
 
         commands = {
@@ -64,6 +64,15 @@ nexCrafting.ConfigData = {
         },
 
         crafting = {
+            -- Highest quantity a player may craft in a single batch from the
+            -- expanded recipe window. The "craft x N" selector is also capped by
+            -- how many materials the player is actually carrying.
+            maxCraftAmount = 10,
+
+            -- When true, a batch craft takes craftTime × quantity (crafting 5 at
+            -- once feels like 5 crafts). Set false to keep batches near-instant.
+            scaleCraftTimeWithAmount = true,
+
             skillCheck = {
                 enabled = true,
                 difficulty = 'easy',

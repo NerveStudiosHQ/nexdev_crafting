@@ -5,7 +5,7 @@ import { useApp } from '../../state/AppContext.jsx';
 
 export default function CraftingOverlay() {
   const { state } = useApp();
-  const { craftTime, recipe, startedAt } = state.crafting || {};
+  const { craftTime, recipe, startedAt, amount } = state.crafting || {};
   const [percent, setPercent] = useState(0);
   const [remaining, setRemaining] = useState((craftTime || 0) / 1000);
 
@@ -37,7 +37,7 @@ export default function CraftingOverlay() {
         animate={{ opacity: 1, y: 0, scale: 1 }}
         exit={{ opacity: 0, y: 20, scale: 0.97 }}
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-        className="ox-panel w-[480px] overflow-hidden shadow-2xl"
+        className="ox-panel w-[480px] overflow-hidden shadow-panel"
       >
         <div className="ox-glow w-56 h-56 -top-24 left-1/2 -translate-x-1/2 ox-glow-pulse" />
         <div className="relative px-6 pt-5 pb-4">
@@ -47,7 +47,7 @@ export default function CraftingOverlay() {
                 <FiSettings className="w-5 h-5 text-white animate-spin" style={{ animationDuration: '2.5s' }} />
               </div>
               <div>
-                <div className="text-[12px] text-zinc-400">Crafting</div>
+                <div className="text-[12px] text-zinc-400">Crafting{amount > 1 ? ` ×${amount}` : ''}</div>
                 <div className="text-[16px] font-semibold text-white leading-tight">{recipe?.label || recipe?.name || 'item'}</div>
               </div>
             </div>

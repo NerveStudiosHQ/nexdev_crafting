@@ -19,6 +19,7 @@ CREATE TABLE IF NOT EXISTS `nex_crafting_benches` (
     `blip_enabled`         TINYINT(1) NOT NULL DEFAULT 1,
     `skill_check_override` TINYINT(1) NOT NULL DEFAULT 0,
     `xp_override`          TINYINT(1) NOT NULL DEFAULT 0,
+    `interaction_type`     VARCHAR(16) DEFAULT NULL,
     `created_at`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at`           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX `idx_owner_license` (`owner_license`)
@@ -76,6 +77,7 @@ CREATE TABLE IF NOT EXISTS `nex_crafting_recipes` (
     `group_id`       VARCHAR(50) NOT NULL,
     `name`           VARCHAR(128) NOT NULL,
     `label`          VARCHAR(128),
+    `description`    VARCHAR(255) DEFAULT NULL,
     `result_item`    VARCHAR(128) NOT NULL,
     `result_amount`  INT NOT NULL DEFAULT 1,
     `craft_time`     INT NOT NULL DEFAULT 5000,

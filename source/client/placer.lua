@@ -1,7 +1,12 @@
 --[[
-    nex-Crafting | Client Prop Placer
-    Primary: object_gizmo (https://github.com/Manason/object_gizmo or compatible forks).
-    Fallback: keyboard nudge mode if object_gizmo isn't installed/started.
+    nex-Crafting | Client Prop Placer (self-contained — no object_gizmo)
+
+    Aim-to-place: the ghost prop follows where your camera is looking (raycast to
+    the world). Rotate with the mouse wheel, fine-tune with the arrow keys, press
+    [G] to lock it in place so you can walk around and inspect it, then confirm.
+
+    This deliberately uses ZERO cursor-mode / external-gizmo state — the only NUI
+    focus changes are: release on start, restore on finish. Nothing to get stuck.
 ]]
 
 local placerActive = false
@@ -14,6 +19,42 @@ local function loadModel(hash)
     return HasModelLoaded(hash)
 end
 
+-- A ground-snapped spot a couple metres in front of the player, so a fresh
+-- bench spawns standing on the floor next to you instead of clipping inside you.
+local function spotInFrontOfPlayer(ped, distance)
+    distance = distance or 2.0
+    local coords = GetEntityCoords(ped)
+    local heading = GetEntityHeading(ped)
+    local rad = math.rad(heading)
+    local fx = coords.x - math.sin(rad) * distance
+    local fy = coords.y + math.cos(rad) * distance
+    local found, groundZ = GetGroundZFor_3dCoord(fx + 0.0, fy + 0.0, coords.z + 1.0, false)
+    local z = found and groundZ or (coords.z - 1.0)
+    return vector3(fx, fy, z), heading
+end
+
+local function rotationToDirection(rot)
+    local z = math.rad(rot.z)
+    local x = math.rad(rot.x)
+    local num = math.abs(math.cos(x))
+    return vector3(-math.sin(z) * num, math.cos(z) * num, math.sin(x))
+end
+
+-- Where the gameplay camera is pointing in the world (ground / props / vehicles).
+-- Returns nil when nothing was hit so the caller can fall back gracefully.
+local function cameraTargetCoords(ignoreEntity, maxDist)
+    local camPos = GetGameplayCamCoord()
+    local dir = rotationToDirection(GetGameplayCamRot(2))
+    local dest = vector3(camPos.x + dir.x * maxDist, camPos.y + dir.y * maxDist, camPos.z + dir.z * maxDist)
+    -- flags 1 (world) + 2 (vehicles) + 16 (objects); peds are excluded so the ray
+    -- never lands on the player, and we ignore the ghost prop itself.
+    local ray = StartExpensiveSynchronousShapeTestLosProbe(
+        camPos.x, camPos.y, camPos.z, dest.x, dest.y, dest.z, 19, ignoreEntity, 4)
+    local _, hit, endCoords = GetShapeTestResult(ray)
+    if hit == 1 then return endCoords end
+    return dest
+end
+
 local function destroyPlacer()
     if placerEntity and DoesEntityExist(placerEntity) then DeleteEntity(placerEntity) end
     placerEntity = nil
@@ -21,6 +62,9 @@ local function destroyPlacer()
 end
 
 local function completePlacer(success, coords, heading)
+    placerActive = false
+    -- propPlacerComplete clears placerActive in the UI, which hides our custom
+    -- placement overlay — no ox_lib TextUI involved.
     SendNUIMessage({
         action = 'propPlacerComplete',
         success = success,
@@ -28,129 +72,105 @@ local function completePlacer(success, coords, heading)
             x = coords.x + 0.0,
             y = coords.y + 0.0,
             z = coords.z + 0.0,
-            heading = (heading or 0.0) + 0.0
+            heading = (heading or 0.0) + 0.0,
         } or nil,
     })
+    Wait(0)
     SetNuiFocus(true, true)
     destroyPlacer()
 end
 
-local function spawnGhost(propHash, startCoords, startHeading, opts)
-    opts = opts or {}
-    placerEntity = CreateObject(propHash, startCoords.x + 0.0, startCoords.y + 0.0, startCoords.z + 0.0, false, false, false)
-    SetEntityHeading(placerEntity, startHeading or 0.0)
-    SetEntityAsMissionEntity(placerEntity, true, true)
-    if opts.ghost then
-        SetEntityCollision(placerEntity, false, false)
-        SetEntityAlpha(placerEntity, 200, false)
-    end
-    return placerEntity
+local function spawnGhost(propHash, startCoords, startHeading)
+    local ent = CreateObject(propHash, startCoords.x + 0.0, startCoords.y + 0.0, startCoords.z + 0.0, false, false, false)
+    SetEntityHeading(ent, startHeading or 0.0)
+    SetEntityAlpha(ent, 180, false)
+    SetEntityCollision(ent, false, false) -- ghost: never block the placement ray or the player
+    FreezeEntityPosition(ent, true)
+    placerEntity = ent
+    return ent
 end
 
 -- ============================================================
--- object_gizmo path (primary)
+-- Placement loop
 -- ============================================================
-local function startGizmoMode(propHash, startCoords, startHeading)
-    if GetResourceState('object_gizmo') ~= 'started' then return false end
-    if not exports.object_gizmo then return false end
-
+local function startPlacement(propHash, startCoords, startHeading, startLocked)
+    -- hidePropPlacer fades the creator panel out AND shows our custom placement
+    -- overlay (a persistent part of the nex_crafting NUI page, so it never
+    -- vanishes mid-placement the way ox_lib's TextUI did).
+    SendNUIMessage({ action = 'hidePropPlacer', locked = startLocked == true })
     SetNuiFocus(false, false)
-    SendNUIMessage({ action = 'hidePropPlacer' })
+    Wait(0)
 
-    -- IMPORTANT: gizmo controls the entity directly. Leave collision ON and
-    -- alpha at 255 so the gizmo's raycasts hit a real object. Don't freeze.
-    local entity = spawnGhost(propHash, startCoords, startHeading, { ghost = false })
-    FreezeEntityPosition(entity, false)
-
-    placerActive = true
-
-    local ok, ret = pcall(function() return exports.object_gizmo:useGizmo(entity) end)
-    if not ok then
-        ok, ret = pcall(function() return exports.object_gizmo:UseGizmo(entity) end)
-    end
-
-    -- Whether or not useGizmo returned a value we can interpret as
-    -- "accepted", treat ANY successful return as acceptance — the player can
-    -- always edit the values manually in the modal afterwards. If the export
-    -- truly failed (entity gone, etc.) we treat it as a cancel.
-    if not ok or not DoesEntityExist(entity) then
-        completePlacer(false)
-        return true
-    end
-
-    -- Explicit cancel signals
-    if ret == false then
-        completePlacer(false)
-        return true
-    end
-    if type(ret) == 'table' and (ret.cancelled or ret.canceled or ret.accepted == false or ret.success == false) then
-        completePlacer(false)
-        return true
-    end
-
-    -- Some forks return position/rotation directly; prefer the entity's
-    -- live transform if available (the gizmo updates the entity in place).
-    local finalCoords = GetEntityCoords(entity)
-    local finalHeading = GetEntityHeading(entity)
-
-    if type(ret) == 'table' and ret.position then
-        local p = ret.position
-        finalCoords = vector3(p.x or p[1] or finalCoords.x, p.y or p[2] or finalCoords.y, p.z or p[3] or finalCoords.z)
-    end
-    if type(ret) == 'table' and ret.rotation then
-        local r = ret.rotation
-        finalHeading = r.z or r[3] or finalHeading
-    end
-
-    completePlacer(true, vector3(finalCoords.x, finalCoords.y, finalCoords.z), finalHeading)
-    return true
-end
-
--- ============================================================
--- Keyboard fallback (if object_gizmo is not available)
--- ============================================================
-local function startFallbackMode(propHash, startCoords, startHeading)
-    SetNuiFocus(false, false)
-    SendNUIMessage({ action = 'hidePropPlacer' })
-
-    local entity = spawnGhost(propHash, startCoords, startHeading, { ghost = true })
-    FreezeEntityPosition(entity, true)
-
-    placerActive = true
+    local entity = spawnGhost(propHash, startCoords, startHeading)
 
     CreateThread(function()
-        local x, y, z = startCoords.x + 0.0, startCoords.y + 0.0, startCoords.z + 0.0
         local heading = startHeading or 0.0
-        while placerActive do
-            if IsControlPressed(0, 32) then y = y + 0.05 end -- W
-            if IsControlPressed(0, 33) then y = y - 0.05 end -- S
-            if IsControlPressed(0, 34) then x = x - 0.05 end -- A
-            if IsControlPressed(0, 35) then x = x + 0.05 end -- D
-            if IsControlPressed(0, 44) then z = z + 0.05 end -- Q
-            if IsControlPressed(0, 38) then z = z - 0.05 end -- E
-            if IsControlPressed(0, 174) then heading = (heading - 1.0) % 360.0 end -- Left
-            if IsControlPressed(0, 175) then heading = (heading + 1.0) % 360.0 end -- Right
+        local base = vector3(startCoords.x + 0.0, startCoords.y + 0.0, startCoords.z + 0.0)
+        local zOffset = 0.0
+        local locked = startLocked == true
+        local shownLocked = nil
+        local startedAt = GetGameTimer()
 
-            SetEntityCoords(entity, x, y, z, false, false, false, true)
+        while placerActive and DoesEntityExist(entity) do
+            -- Eat shoot / aim / weapon-wheel so LMB confirms and the wheel rotates.
+            DisableControlAction(0, 24, true)   -- attack (LMB)
+            DisableControlAction(0, 25, true)   -- aim (RMB)
+            DisableControlAction(0, 47, true)   -- detonate (G) — we read it ourselves
+            DisableControlAction(0, 257, true)  -- attack2
+            DisableControlAction(0, 263, true)  -- melee
+            DisableControlAction(0, 14, true)   -- wheel down
+            DisableControlAction(0, 15, true)   -- wheel up
+            DisableControlAction(0, 16, true)   -- select next weapon
+            DisableControlAction(0, 17, true)   -- select prev weapon
+            DisableControlAction(0, 23, true)   -- enter vehicle
+            DisablePlayerFiring(PlayerId(), true)
+
+            -- Rotate: wheel (coarse) + arrow L/R (fine).
+            if IsDisabledControlJustPressed(0, 15) then heading = (heading + 15.0) % 360.0 end -- wheel up
+            if IsDisabledControlJustPressed(0, 14) then heading = (heading - 15.0) % 360.0 end -- wheel down
+            if IsControlPressed(0, 174) then heading = (heading - 1.5) % 360.0 end -- arrow left
+            if IsControlPressed(0, 175) then heading = (heading + 1.5) % 360.0 end -- arrow right
+
+            -- Height fine-tune (applied on top of the base position).
+            if IsControlPressed(0, 172) then zOffset = zOffset + 0.02 end -- arrow up
+            if IsControlPressed(0, 173) then zOffset = zOffset - 0.02 end -- arrow down
+
+            -- [G] lock/unlock following — the analogue of the old cursor toggle.
+            if IsDisabledControlJustPressed(0, 47) then locked = not locked end
+
+            if not locked then
+                base = cameraTargetCoords(entity, 40.0)
+            end
+            SetEntityCoordsNoOffset(entity, base.x, base.y, base.z + zOffset, false, false, false)
             SetEntityHeading(entity, heading)
 
-            BeginTextCommandDisplayHelp('STRING')
-            AddTextComponentSubstringPlayerName('WASD: Move ~n~ Q/E: Up/Down ~n~ Arrows: Rotate ~n~ ENTER: Confirm ~n~ BACKSPACE: Cancel')
-            EndTextCommandDisplayHelp(0, false, true, -1)
+            if shownLocked ~= locked then
+                SendNUIMessage({ action = 'placerState', locked = locked })
+                shownLocked = locked
+            end
 
-            if IsControlJustReleased(0, 191) then
-                completePlacer(true, vector3(x, y, z), heading)
+            -- Confirm — ENTER or LMB. Ignore clicks for the first 300ms so the
+            -- menu button click that opened this can't instantly confirm.
+            local confirmable = (GetGameTimer() - startedAt) > 300
+            if confirmable and (IsControlJustPressed(0, 191) or IsDisabledControlJustPressed(0, 24)) then
+                local c = GetEntityCoords(entity)
+                completePlacer(true, vector3(c.x, c.y, c.z), heading)
                 return
-            elseif IsControlJustReleased(0, 194) then
+            elseif IsControlJustPressed(0, 194) then -- backspace
                 completePlacer(false)
                 return
             end
 
             Wait(0)
         end
+
+        if placerActive then completePlacer(false) end
     end)
 end
 
+-- ============================================================
+-- Entry point
+-- ============================================================
 RegisterNetEvent('nex-crafting:client:startPropPlacer', function(data)
     if placerActive then return end
     data = data or {}
@@ -158,27 +178,40 @@ RegisterNetEvent('nex-crafting:client:startPropPlacer', function(data)
     local propModelKey = data.model or 'workbench'
     local propModels = nexCrafting.PropModels or {}
     local modelData = propModels[propModelKey]
-    if not modelData or not modelData.model then
+    if not modelData then
         completePlacer(false)
         return
     end
 
-    local hash = joaat(modelData.model)
+    -- "No prop" benches have no model of their own; show a workbench stand-in
+    -- purely so the admin can position the zone visually. Nothing is spawned at
+    -- runtime — only the chosen coords/heading are saved.
+    local modelName = modelData.model or 'prop_tool_bench02'
+    local hash = joaat(modelName)
     if not loadModel(hash) then
         completePlacer(false)
         return
     end
 
     local ped = PlayerPedId()
-    local origin = data.coords and vector3(data.coords.x + 0.0, data.coords.y + 0.0, data.coords.z + 0.0)
-        or GetEntityCoords(ped)
-    local heading = data.heading or GetEntityHeading(ped)
-
-    if not startGizmoMode(hash, origin, heading) then
-        startFallbackMode(hash, origin, heading)
+    local isNew = data.isNew or not data.coords
+    local origin, heading
+    if isNew then
+        -- New bench: start in front of the player on the ground, not on top of them.
+        origin, heading = spotInFrontOfPlayer(ped, 2.0)
+    else
+        -- Editing: start from (and locked at) the saved position so it isn't moved
+        -- until the admin presses [G] to reposition it.
+        origin = vector3(data.coords.x + 0.0, data.coords.y + 0.0, data.coords.z + 0.0)
+        heading = data.heading or GetEntityHeading(ped)
     end
+
+    placerActive = true
+    startPlacement(hash, origin, heading, not isNew)
 end)
 
 AddEventHandler('onResourceStop', function(resource)
-    if resource == GetCurrentResourceName() then destroyPlacer() end
+    if resource == GetCurrentResourceName() then
+        destroyPlacer()
+    end
 end)

@@ -62,7 +62,6 @@ export default function DashboardPage({ onClose }) {
         </motion.div>
 
         <motion.div variants={fadeUp} className="ox-card ox-card-hover p-5 mb-4 relative overflow-hidden">
-          <div className="ox-glow w-28 h-28 -top-12 -right-10" />
           <div className="flex justify-between items-start mb-3 relative z-10">
             <div className="flex items-center gap-2.5">
               <FiCrosshair className="w-4 h-4 text-white" />

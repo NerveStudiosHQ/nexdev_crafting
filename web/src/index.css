@@ -266,10 +266,6 @@ input[type='range']::-moz-range-thumb {
   18%  { opacity: 1; }
   100% { left: 130%; opacity: 0; }
 }
-@keyframes ox-pulse-glow {
-  0%, 100% { opacity: 0.45; }
-  50%      { opacity: 0.9; }
-}
 @keyframes ox-float {
   0%, 100% { transform: translateY(0); }
   50%      { transform: translateY(-4px); }
@@ -279,16 +275,6 @@ input[type='range']::-moz-range-thumb {
   50%      { background-position: 100% 0; opacity: 1; }
 }
 
-/* Soft, blurred accent glow blob (CEF renders element-level filter:blur). */
-.ox-glow {
-  position: absolute;
-  border-radius: 9999px;
-  background: rgb(var(--ox-accent-rgb));
-  filter: blur(50px);
-  opacity: 0.16;
-  pointer-events: none;
-}
-.ox-glow-pulse { animation: ox-pulse-glow 2.4s ease-in-out infinite; }
 .ox-float { animation: ox-float 3s ease-in-out infinite; }
 
 /* Moving gloss sweep — drop onto a filled progress bar (relative + overflow). */

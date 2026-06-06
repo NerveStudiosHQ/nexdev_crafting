@@ -82,7 +82,6 @@ export default function BenchApp() {
       style={{ pointerEvents: hiding ? 'none' : 'auto' }}
       className="ox-panel relative w-[1100px] h-[700px] flex flex-col overflow-hidden shadow-panel"
     >
-      <div className="ox-glow w-80 h-80 -top-36 right-8" />
       {/* Header */}
         <header className="relative px-7 py-5 flex items-center justify-between border-b border-white/10">
           <div className="flex items-center gap-3.5">
@@ -303,8 +302,6 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
         transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
         className="ox-panel relative w-[560px] max-h-[88%] flex flex-col overflow-hidden shadow-panel"
       >
-        <div className="ox-glow w-56 h-56 -top-24 left-1/2 -translate-x-1/2 ox-glow-pulse" />
-
         {/* Header */}
         <div className="relative px-6 pt-5 pb-4 flex items-start gap-4 border-b border-white/10">
           <motion.button

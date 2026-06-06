@@ -39,7 +39,6 @@ export default function CraftingOverlay() {
         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
         className="ox-panel w-[480px] overflow-hidden shadow-panel"
       >
-        <div className="ox-glow w-56 h-56 -top-24 left-1/2 -translate-x-1/2 ox-glow-pulse" />
         <div className="relative px-6 pt-5 pb-4">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">

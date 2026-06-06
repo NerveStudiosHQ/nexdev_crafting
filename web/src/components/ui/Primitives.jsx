@@ -285,7 +285,6 @@ export function StatCard({ icon: Icon, title, value, hint }) {
       transition={spring}
       className="ox-card ox-card-hover p-5 relative overflow-hidden"
     >
-      <div className="ox-glow w-24 h-24 -top-9 -right-9 ox-glow-pulse" />
       <div className="flex justify-between items-start mb-4 relative z-10">
         <h3 className="text-[14px] font-semibold text-zinc-300">{title}</h3>
         {Icon && (

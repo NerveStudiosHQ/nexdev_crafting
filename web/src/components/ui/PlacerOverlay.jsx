@@ -41,8 +41,6 @@ export default function PlacerOverlay() {
           style={{ paddingBottom: '7vh' }}
         >
           <div className="ox-panel relative w-[420px] px-6 pt-5 pb-5 shadow-panel overflow-hidden">
-            <div className="ox-glow w-48 h-48 -top-24 left-1/2 -translate-x-1/2 ox-glow-pulse" />
-
             {/* header */}
             <div className="relative flex items-center gap-3 pb-3.5 mb-3.5 border-b border-white/10">
               <div className="w-10 h-10 rounded-ox bg-white border border-white flex items-center justify-center shadow-[0_8px_22px_-6px_rgb(var(--ox-accent-rgb)/0.6)]">

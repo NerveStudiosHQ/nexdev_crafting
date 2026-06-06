@@ -110,7 +110,6 @@ export default function CreatorApp() {
       style={{ pointerEvents: state.placerActive ? 'none' : 'auto' }}
       className="ox-panel relative w-[1180px] h-[740px] flex overflow-hidden shadow-panel"
     >
-      <div className="ox-glow w-80 h-80 -top-36 -left-24" />
       <Sidebar current={current} onSwitch={setCurrent} />
 
       <div className="flex-1 flex flex-col h-full overflow-hidden relative">

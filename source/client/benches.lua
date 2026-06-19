@@ -10,6 +10,21 @@ local cachedBenches = {}
 
 nexCrafting.GetCachedBenches = function() return cachedBenches end
 
+-- Hide (or restore) the real placed prop for a bench while it's being
+-- re-positioned in the visual placer. Without this you'd see two overlapping
+-- props — the live bench and the ghost — and the placement raycast could even
+-- snap the ghost onto the live prop. Collision is toggled too so the shape test
+-- ignores the hidden prop. Returns true if a prop was actually toggled.
+nexCrafting.SetBenchPropHidden = function(id, hidden)
+    local ent = spawnedProps[id]
+    if ent and DoesEntityExist(ent) then
+        SetEntityVisible(ent, not hidden, false)
+        SetEntityCollision(ent, not hidden, not hidden)
+        return true
+    end
+    return false
+end
+
 local function clearAll()
     for _, ent in pairs(spawnedProps) do
         if DoesEntityExist(ent) then DeleteEntity(ent) end

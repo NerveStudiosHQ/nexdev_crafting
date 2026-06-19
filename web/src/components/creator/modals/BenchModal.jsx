@@ -223,7 +223,7 @@ export default function BenchModal({ open, bench, onClose }) {
                     icon={FiMove}
                     onClick={() => {
                       update({ placerActive: true });
-                      sendToLua('startPropPlacer', { model: data.propModel, coords: data.coords, heading: data.heading, isNew: !data.id });
+                      sendToLua('startPropPlacer', { model: data.propModel, coords: data.coords, heading: data.heading, isNew: !data.id, benchId: data.id });
                     }}
                   >
                     Place Visually

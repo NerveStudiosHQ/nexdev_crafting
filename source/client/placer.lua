@@ -11,6 +11,9 @@
 
 local placerActive = false
 local placerEntity = nil
+-- The live bench whose real prop we hid for the duration of an edit, so we can
+-- restore it whether the placement is confirmed or cancelled.
+local hiddenBenchId = nil
 
 local function loadModel(hash)
     RequestModel(hash)
@@ -55,10 +58,22 @@ local function cameraTargetCoords(ignoreEntity, maxDist)
     return dest
 end
 
+-- Bring the live prop we hid for an edit back into the world. On a confirmed
+-- placement the save → benchesUpdated → spawnAll cycle respawns it at the new
+-- spot anyway; restoring here covers the cancel path (and the gap before save)
+-- so the prop is never left invisible.
+local function restoreHiddenBench()
+    if hiddenBenchId and nexCrafting.SetBenchPropHidden then
+        nexCrafting.SetBenchPropHidden(hiddenBenchId, false)
+    end
+    hiddenBenchId = nil
+end
+
 local function destroyPlacer()
     if placerEntity and DoesEntityExist(placerEntity) then DeleteEntity(placerEntity) end
     placerEntity = nil
     placerActive = false
+    restoreHiddenBench()
 end
 
 local function completePlacer(success, coords, heading)
@@ -200,14 +215,23 @@ RegisterNetEvent('nex-crafting:client:startPropPlacer', function(data)
         -- New bench: start in front of the player on the ground, not on top of them.
         origin, heading = spotInFrontOfPlayer(ped, 2.0)
     else
-        -- Editing: start from (and locked at) the saved position so it isn't moved
-        -- until the admin presses [G] to reposition it.
+        -- Editing: keep the saved heading, but start FOLLOWING the camera so the
+        -- ghost can be repositioned straight away — the whole point of "Place
+        -- Visually" is to move it. (The admin can press [G] to lock once happy.)
         origin = vector3(data.coords.x + 0.0, data.coords.y + 0.0, data.coords.z + 0.0)
         heading = data.heading or GetEntityHeading(ped)
+        -- Hide the live prop so the ghost is the only one visible (and the
+        -- placement raycast can't snap onto the real bench).
+        if data.benchId ~= nil and nexCrafting.SetBenchPropHidden then
+            if nexCrafting.SetBenchPropHidden(data.benchId, true) then
+                hiddenBenchId = data.benchId
+            end
+        end
     end
 
     placerActive = true
-    startPlacement(hash, origin, heading, not isNew)
+    -- Always start unlocked (following the aim) for both new and edited benches.
+    startPlacement(hash, origin, heading, false)
 end)
 
 AddEventHandler('onResourceStop', function(resource)

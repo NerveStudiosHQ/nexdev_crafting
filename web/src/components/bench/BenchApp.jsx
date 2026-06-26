@@ -3,7 +3,7 @@ import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   FiSearch, FiX, FiLock, FiZap, FiBox, FiTool, FiAward,
-  FiArrowLeft, FiMinus, FiPlus, FiCheck, FiAlertTriangle, FiPackage,
+  FiArrowLeft, FiMinus, FiPlus, FiCheck, FiAlertTriangle, FiPackage, FiBookOpen,
 } from 'react-icons/fi';
 import { useApp, useT } from '../../state/AppContext.jsx';
 import { sendToLua, getItemImagePath } from '../../lib/nui';
@@ -53,6 +53,15 @@ export default function BenchApp() {
   const playerLevel = state.playerXP.level || 1;
   const inventory = state.inventory || {};
   const maxCraftAmount = state.maxCraftAmount || 10;
+  const learnedRecipes = state.learnedRecipes || [];
+  const itemLabels = state.itemLabels || {};
+
+  // Resolve a raw item name to its ox_inventory display label (raw name fallback).
+  const labelFor = (name) => itemLabels[name] || name;
+
+  // A recipe is blueprint-locked until the player has learned it (server-driven).
+  const isBlueprintLocked = (recipe) =>
+    !!recipe.requiresBlueprint && !!recipe.blueprintItem && !learnedRecipes.includes(recipe.name);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase().trim();
@@ -67,6 +76,12 @@ export default function BenchApp() {
   const craft = (recipeIndex, amount) => {
     sendToLua('craftItem', { recipeIndex, amount });
     setSelected(null);
+  };
+
+  // Learn a blueprint-gated recipe. We keep the detail panel open so the player
+  // sees it unlock in place once the server confirms (updates learnedRecipes).
+  const learn = (recipeIndex) => {
+    sendToLua('learnRecipe', { recipeIndex });
   };
 
   return (
@@ -159,6 +174,9 @@ export default function BenchApp() {
                     playerLevel={playerLevel}
                     inventory={inventory}
                     imagePath={state.itemImagePath}
+                    blueprintLocked={isBlueprintLocked(recipe)}
+                    labelFor={labelFor}
+                    t={t}
                     onOpen={() => openRecipe(recipe, globalIndex + 1)}
                   />
                 );
@@ -178,8 +196,11 @@ export default function BenchApp() {
               inventory={inventory}
               imagePath={state.itemImagePath}
               maxCraftAmount={maxCraftAmount}
+              blueprintLocked={isBlueprintLocked(selected.recipe)}
+              labelFor={labelFor}
               onClose={() => setSelected(null)}
               onCraft={craft}
+              onLearn={learn}
               t={t}
             />
           )}
@@ -195,7 +216,7 @@ export default function BenchApp() {
   );
 }
 
-function RecipeCard({ recipe, playerLevel, inventory, imagePath, onOpen }) {
+function RecipeCard({ recipe, playerLevel, inventory, imagePath, blueprintLocked, labelFor = (n) => n, t = (k, f) => f || k, onOpen }) {
   const requiredLevel = recipe.requiredLevel || 1;
   const locked = requiredLevel > playerLevel;
   const resultItem = recipe.result?.item || recipe.name;
@@ -228,10 +249,16 @@ function RecipeCard({ recipe, playerLevel, inventory, imagePath, onOpen }) {
             <span className="text-[12px] font-semibold text-red-300 tabular-nums">Level {requiredLevel}</span>
           </div>
         )}
+        {!locked && blueprintLocked && (
+          <div className="absolute inset-0 bg-black/65 flex flex-col items-center justify-center gap-1">
+            <FiBookOpen className="w-6 h-6 text-amber-400" />
+            <span className="text-[11px] font-semibold text-amber-300">{t('blueprintLocked', 'Blueprint required')}</span>
+          </div>
+        )}
       </div>
       <div className="flex items-start justify-between gap-2 mb-2.5">
         <div className="min-w-0">
-          <h3 className="text-[14px] font-semibold text-white truncate leading-tight">{recipe.label || recipe.name}</h3>
+          <h3 className="text-[14px] font-semibold text-white truncate leading-tight">{recipe.label || labelFor(recipe.name)}</h3>
           <p className="text-[12px] text-zinc-400 mt-1 tabular-nums">Level {requiredLevel}</p>
         </div>
         {(recipe.xpReward || 0) > 0 && (
@@ -248,7 +275,7 @@ function RecipeCard({ recipe, playerLevel, inventory, imagePath, onOpen }) {
             const have = (inventory && inventory[ing.item]) || 0;
             const enough = have >= (ing.amount || 1);
             return (
-              <div key={i} className="flex items-center gap-1" title={`${ing.item} — have ${have}`}>
+              <div key={i} className="flex items-center gap-1" title={`${labelFor(ing.item)} — have ${have}`}>
                 <img
                   src={getItemImagePath(ing.item, imagePath)}
                   alt={ing.item}
@@ -268,12 +295,16 @@ function RecipeCard({ recipe, playerLevel, inventory, imagePath, onOpen }) {
   );
 }
 
-function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, maxCraftAmount, onClose, onCraft, t }) {
+function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, maxCraftAmount, blueprintLocked, labelFor = (n) => n, onClose, onCraft, onLearn, t }) {
   const requiredLevel = recipe.requiredLevel || 1;
   const locked = requiredLevel > playerLevel;
   const resultItem = recipe.result?.item || recipe.name;
   const outputAmount = recipe.result?.amount || 1;
   const ingredients = recipe.ingredients || [];
+
+  // Blueprint gating — the player needs to hold the blueprint item to learn it.
+  const blueprintLabel = recipe.blueprintItem ? labelFor(recipe.blueprintItem) : '';
+  const hasBlueprintItem = !!recipe.blueprintItem && ((inventory && inventory[recipe.blueprintItem]) || 0) >= 1;
 
   const maxCraftable = maxCraftableFor(recipe, inventory, maxCraftAmount);
   const [qty, setQty] = useState(1);
@@ -284,7 +315,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
   }, [maxCraftable]);
 
   const clamp = (n) => Math.min(Math.max(1, n), Math.max(1, maxCraftable));
-  const canCraft = !locked && maxCraftable >= 1;
+  const canCraft = !locked && !blueprintLocked && maxCraftable >= 1;
 
   return (
     <motion.div
@@ -326,7 +357,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
             </div>
           </div>
           <div className="min-w-0 flex-1">
-            <h3 className="text-[18px] font-bold text-white leading-tight truncate">{recipe.label || recipe.name}</h3>
+            <h3 className="text-[18px] font-bold text-white leading-tight truncate">{recipe.label || labelFor(recipe.name)}</h3>
             <div className="flex items-center gap-2 mt-2">
               <span className={`text-[12px] font-semibold tabular-nums px-2 py-1 rounded-ox-sm border ${
                 locked ? 'text-red-300 border-red-500/30 bg-red-500/10' : 'text-white border-white/15 bg-white/[0.06]'
@@ -334,6 +365,16 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
                 {locked && <FiLock className="inline w-3 h-3 mr-1 -mt-0.5" />}
                 {t('level', 'Level')} {requiredLevel}
               </span>
+              {recipe.requiresBlueprint && (
+                <span className={`flex items-center gap-1 text-[12px] font-semibold px-2 py-1 rounded-ox-sm border ${
+                  blueprintLocked
+                    ? 'text-amber-300 border-amber-500/30 bg-amber-500/10'
+                    : 'text-emerald-300 border-emerald-500/30 bg-emerald-500/10'
+                }`}>
+                  <FiBookOpen className="w-3 h-3" />
+                  {blueprintLocked ? t('blueprint', 'Blueprint') : t('learned', 'Learned')}
+                </span>
+              )}
               {(recipe.xpReward || 0) > 0 && (
                 <span className="flex items-center gap-1 text-[12px] font-mono font-semibold text-white tabular-nums bg-white/10 px-2 py-1 rounded-ox-sm">
                   <FiZap className="w-3 h-3" />
@@ -381,7 +422,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
                         />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="text-[13px] font-medium text-white truncate">{ing.item}</div>
+                        <div className="text-[13px] font-medium text-white truncate">{labelFor(ing.item)}</div>
                         {qty > 1 && (
                           <div className="text-[11px] text-zinc-500 tabular-nums">{per} × {qty}</div>
                         )}
@@ -401,7 +442,47 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
           </div>
         </div>
 
-        {/* Footer — quantity selector + craft */}
+        {/* Footer — blueprint learn panel OR quantity selector + craft */}
+        {blueprintLocked ? (
+          <div className="relative border-t border-white/10 bg-white/[0.02] px-6 py-4 space-y-3">
+            <div className="flex items-start gap-3 rounded-ox border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2.5">
+              <div className="w-8 h-8 rounded-ox-sm bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                <img
+                  src={getItemImagePath(recipe.blueprintItem, imagePath)}
+                  alt={recipe.blueprintItem}
+                  className="w-5 h-5 object-contain"
+                  onError={(e) => { e.currentTarget.style.opacity = '0.3'; }}
+                />
+              </div>
+              <div className="min-w-0 flex-1">
+                <div className="text-[13px] font-semibold text-amber-200">
+                  {(t('blueprintRequired', 'Requires blueprint: %s') || '').replace('%s', blueprintLabel)}
+                </div>
+                <div className="text-[11px] text-zinc-400 mt-0.5">
+                  {hasBlueprintItem
+                    ? t('blueprintHaveOne', 'You have the blueprint — learn this recipe to unlock it.')
+                    : t('blueprintNeedItem', 'You need the blueprint item to learn this recipe.')}
+                </div>
+              </div>
+            </div>
+            <motion.button
+              type="button"
+              whileHover={hasBlueprintItem ? { y: -1 } : undefined}
+              whileTap={hasBlueprintItem ? { scale: 0.97 } : undefined}
+              transition={spring}
+              disabled={!hasBlueprintItem}
+              onClick={() => hasBlueprintItem && onLearn(recipeIndex)}
+              className={`w-full h-10 rounded-ox flex items-center justify-center gap-2 text-[14px] font-bold transition-colors ${
+                hasBlueprintItem
+                  ? 'bg-white text-accent-fg hover:opacity-90 shadow-[0_8px_26px_-6px_rgb(var(--ox-accent-rgb)/0.6)]'
+                  : 'bg-white/[0.06] text-zinc-500 border border-white/10 cursor-not-allowed'
+              }`}
+            >
+              <FiBookOpen className="w-4 h-4" />
+              {t('learnRecipe', 'Learn Recipe')}
+            </motion.button>
+          </div>
+        ) : (
         <div className="relative border-t border-white/10 bg-white/[0.02] px-6 py-4">
           <div className="flex items-center justify-between mb-3">
             <div className="text-[12px] text-zinc-400">
@@ -456,6 +537,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
             </motion.button>
           </div>
         </div>
+        )}
       </motion.div>
     </motion.div>
   );

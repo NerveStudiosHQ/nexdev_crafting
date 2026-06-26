@@ -13,6 +13,9 @@ export function emptyRecipe() {
     xpReward: 10,
     failChance: 10,
     skillCheck: true,
+    requiresBlueprint: false,
+    blueprintItem: '',
+    consumeBlueprint: true,
   };
 }
 
@@ -46,6 +49,8 @@ export default function RecipeFormFields({ recipe, onChange }) {
       updateResult({ item: item.name });
     } else if (browser.field === 'ingredient') {
       updateIngredient(browser.ingredientIndex, { item: item.name });
+    } else if (browser.field === 'blueprint') {
+      update({ blueprintItem: item.name });
     }
     setBrowser(null);
   };
@@ -183,6 +188,54 @@ export default function RecipeFormFields({ recipe, onChange }) {
         />
         <span className="text-[13px] text-ox-text">Require Skill Check</span>
       </label>
+
+      {/* Blueprint — gate this recipe behind a learnable item */}
+      <div className="rounded-ox border border-ox-border bg-white/[0.02] p-3 space-y-3">
+        <label className="flex items-center gap-2.5 cursor-pointer">
+          <input
+            type="checkbox"
+            className="ox-check"
+            checked={!!recipe.requiresBlueprint}
+            onChange={(e) => update({ requiresBlueprint: e.target.checked })}
+          />
+          <span className="text-[13px] text-ox-text font-semibold">Require Blueprint</span>
+        </label>
+        <p className="text-[11px] text-ox-muted -mt-1.5 ml-[26px]">
+          Players must learn this recipe with a blueprint item before they can craft it.
+        </p>
+
+        {recipe.requiresBlueprint && (
+          <div className="space-y-3 pt-1">
+            <div>
+              <label className="ox-label">Blueprint Item</label>
+              <div className="flex gap-1.5">
+                <input
+                  className="ox-input"
+                  placeholder="e.g., blueprint_lockpick"
+                  value={recipe.blueprintItem || ''}
+                  onChange={(e) => update({ blueprintItem: e.target.value })}
+                />
+                <button
+                  type="button"
+                  onClick={() => browseTo('blueprint')}
+                  className="w-9 h-9 rounded-ox-sm border border-ox-border bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center text-ox-subtle hover:text-ox-bright shrink-0"
+                >
+                  <FiSearch className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+            <label className="flex items-center gap-2.5 cursor-pointer">
+              <input
+                type="checkbox"
+                className="ox-check"
+                checked={recipe.consumeBlueprint !== false}
+                onChange={(e) => update({ consumeBlueprint: e.target.checked })}
+              />
+              <span className="text-[13px] text-ox-text">Consume blueprint when learned</span>
+            </label>
+          </div>
+        )}
+      </div>
 
       <ItemBrowser open={!!browser} onSelect={onSelectItem} onClose={() => setBrowser(null)} />
     </div>

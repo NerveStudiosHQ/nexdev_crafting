@@ -54,9 +54,11 @@ const initialState = {
   itemImagePath: 'nui://ox_inventory/web/images/',
   allItems: {},
   allItemsList: [],
+  itemLabels: {}, // { [itemName]: label } resolved from the inventory for the open bench
   coords: { x: 0, y: 0, z: 0 },
   playerXP: { xp: 0, level: 1 },
   currentBench: null,
+  learnedRecipes: [], // recipe names the player has unlocked via blueprints
   inventory: {}, // { [itemName]: count } for ingredients used by the open bench
   maxCraftAmount: 10, // ceiling for the "craft x N" selector
   crafting: null, // { craftTime, recipe, startedAt, amount }
@@ -104,6 +106,8 @@ export function AppProvider({ children }) {
             currentBench: data.bench || null,
             playerXP: { xp: (data.playerXP && data.playerXP.xp) || 0, level: data.playerLevel || 1 },
             inventory: data.inventory || {},
+            learnedRecipes: Array.isArray(data.learnedRecipes) ? data.learnedRecipes : [],
+            itemLabels: data.itemLabels || {},
             maxCraftAmount: (data.config && data.config.maxCraftAmount) || 10,
             locale: data.locale || {},
             itemImagePath: (data.config && data.config.itemImagePath) || 'nui://ox_inventory/web/images/',
@@ -111,6 +115,15 @@ export function AppProvider({ children }) {
           break;
         case 'updateInventory':
           update({ inventory: data.inventory || {} });
+          break;
+        case 'recipeLearned':
+          if (data.recipeName) {
+            update((s) => (
+              s.learnedRecipes.includes(data.recipeName)
+                ? s
+                : { learnedRecipes: [...s.learnedRecipes, data.recipeName] }
+            ));
+          }
           break;
         case 'closeBench':
         case 'hideBenchForCrafting':

@@ -85,6 +85,9 @@ CREATE TABLE IF NOT EXISTS `nex_crafting_recipes` (
     `xp_reward`      INT NOT NULL DEFAULT 10,
     `fail_chance`    INT NOT NULL DEFAULT 10,
     `skill_check`    TINYINT(1) NOT NULL DEFAULT 1,
+    `requires_blueprint` TINYINT(1) NOT NULL DEFAULT 0,
+    `blueprint_item`     VARCHAR(128) DEFAULT NULL,
+    `consume_blueprint`  TINYINT(1) NOT NULL DEFAULT 1,
     `position`       INT NOT NULL DEFAULT 0,
     FOREIGN KEY (`group_id`) REFERENCES `nex_crafting_recipe_groups`(`id`) ON DELETE CASCADE,
     INDEX `idx_group` (`group_id`)
@@ -110,6 +113,19 @@ CREATE TABLE IF NOT EXISTS `nex_crafting_xp` (
     `successful_crafts` INT DEFAULT 0,
     `failed_crafts`     INT DEFAULT 0,
     `updated_at`        TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- ============================================================
+-- Learned blueprints (which recipes a player has unlocked)
+-- Keyed by recipe `name` (the recipe's stable item identifier) so an admin
+-- editing a recipe group — which deletes + reinserts recipe rows, changing
+-- their auto-increment ids — never wipes what players have already learned.
+-- ============================================================
+CREATE TABLE IF NOT EXISTS `nex_crafting_player_blueprints` (
+    `identifier`  VARCHAR(100) NOT NULL,
+    `recipe_key`  VARCHAR(128) NOT NULL,
+    `learned_at`  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    PRIMARY KEY (`identifier`, `recipe_key`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 SET FOREIGN_KEY_CHECKS = 1;

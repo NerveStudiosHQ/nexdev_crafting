@@ -84,6 +84,12 @@ RegisterNUICallback('craftItem', function(data, setCb)
     cb(setCb)
 end)
 
+RegisterNUICallback('learnRecipe', function(data, setCb)
+    if not activeBenchId then return cb(setCb) end
+    TriggerServerEvent('nex-crafting:server:learnRecipe', activeBenchId, data.recipeIndex)
+    cb(setCb)
+end)
+
 RegisterNUICallback('selectRecipe', function(_, setCb)
     cb(setCb)
 end)

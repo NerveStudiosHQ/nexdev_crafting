@@ -41,16 +41,18 @@ end
 
 -- Build a { [itemName] = count } map of how many of every ingredient used by
 -- the given recipes the player currently holds. The bench UI uses this to show
--- have/need per material and to cap the "craft x N" selector.
+-- have/need per material and to cap the "craft x N" selector. Blueprint items
+-- are included too, so the UI knows whether the player can learn a locked recipe.
 function nexCrafting.Inventory.BuildIngredientCounts(source, recipes)
     local counts = {}
-    for _, recipe in ipairs(recipes or {}) do
-        for _, ing in ipairs(recipe.ingredients or {}) do
-            local item = ing.item
-            if item and counts[item] == nil then
-                counts[item] = nexCrafting.Inventory.GetItemCount(source, item) or 0
-            end
+    local function add(item)
+        if type(item) == 'string' and item ~= '' and counts[item] == nil then
+            counts[item] = nexCrafting.Inventory.GetItemCount(source, item) or 0
         end
+    end
+    for _, recipe in ipairs(recipes or {}) do
+        for _, ing in ipairs(recipe.ingredients or {}) do add(ing.item) end
+        if recipe.requiresBlueprint then add(recipe.blueprintItem) end
     end
     return counts
 end

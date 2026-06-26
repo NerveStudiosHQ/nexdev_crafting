@@ -94,7 +94,7 @@ local function spawnBench(bench, settings, propModels)
             {
                 name = 'nex_crafting_open_' .. bench.id,
                 icon = 'fa-solid fa-hammer',
-                label = ('Use %s'):format(bench.name or 'Crafting Bench'),
+                label = nexCrafting.L('useBench', bench.name or 'Crafting Bench'),
                 distance = (interaction.interactionDistance or 2.0) + 0.5,
                 onSelect = function()
                     TriggerServerEvent('nex-crafting:server:requestBenchOpen', bench.id)
@@ -197,7 +197,7 @@ CreateThread(function()
             -- Show the TextUI for the closest in-range bench; press the key to open.
             if nearest then
                 if textUIBenchId ~= nearest.id then
-                    lib.showTextUI(('Use %s'):format(nearest.name or 'Bench'), { icon = 'hammer' })
+                    lib.showTextUI(nexCrafting.L('useBench', nearest.name or 'Bench'), { icon = 'hammer' })
                     textUIBenchId = nearest.id
                 end
                 if IsControlJustReleased(0, interaction.interactionKey or 38) then

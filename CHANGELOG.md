@@ -1,0 +1,36 @@
+# Changelog
+
+All notable changes to **nex_crafting**. The latest entry here is what gets
+published to the release post, so keep the top section curated.
+
+## v1.0.6 — 2026-06-26
+
+### Added
+- **Blueprint system.** Any recipe can now be locked behind a learnable blueprint. In the creator's recipe editor, tick **Require Blueprint**, pick the blueprint item, and choose whether it's consumed on learn. At the bench, a gated recipe shows a "Blueprint required" lock — the player learns it by holding the blueprint item and pressing **Learn**, which permanently unlocks the recipe for that character. Unlocks are saved per-character (keyed by the recipe's item name, so they survive relogs *and* recipe edits), and crafting is enforced server-side so a tampered UI can't bypass the lock. An optional `nex_crafting.UseBlueprintItem` export lets you turn a blueprint into a usable ox_inventory item that unlocks from anywhere.
+
+### Changed
+- **Recipe item names now show ox_inventory labels.** Ingredient and result names in the bench UI display each item's configured inventory label (e.g. *Lockpick* instead of `lockpick`), falling back to the raw item name only when an item isn't registered.
+- **The bench interaction prompt is now localizable.** The "Use [bench]" target / TextUI label reads from the locale files (new `useBench` key, translated across all 8 shipped languages) instead of being hard-coded English.
+
+### Notes
+- The database **self-installs and self-heals** on resource start — the new blueprint columns and the `nex_crafting_player_blueprints` table are added automatically. **No manual SQL needed**; just restart the resource.
+- `settings/`, `integrations/` and `locales/` are escrow-ignored, so your config is preserved. If you maintain customized locale files, add the new `useBench` key (or recopy `locales/`) to localize the interaction prompt.
+- Re-import `sql/dummy_data.sql` if you'd like the new demo blueprint recipe on the Demo Workbench.
+
+### Changed Files
+All files — full reinstall recommended.
+
+## v1.0.5 — 2026-06-19
+
+### Fixed
+- Editing a bench's location visually now hides the already-placed prop while you reposition it (no more duplicate prop or raycast snapping onto it), and the ghost follows your aim immediately instead of starting frozen at the old spot.
+
+## v1.0.4
+
+### Changed
+- Dropped the aurora backdrop and accent glow blobs for a cleaner, flatter panel.
+
+## v1.0.3
+
+### Added
+- Demo recipe groups and a demo bench shipped as importable SQL (`sql/dummy_data.sql`).

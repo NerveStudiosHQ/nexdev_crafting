@@ -89,6 +89,27 @@ UNION ALL SELECT `id`, 'scrunchie', 2, 4 FROM `nex_crafting_recipes` WHERE `grou
 UNION ALL SELECT `id`, 'bandage',   1, 5 FROM `nex_crafting_recipes` WHERE `group_id`='grp_weapons' AND `name`='WEAPON_SNSPISTOL';
 
 -- ============================================================
+-- Blueprint demo: a recipe locked behind a learnable blueprint.
+-- The player must HOLD the blueprint item and click "Learn" at the bench to
+-- unlock it permanently. Here a default 'lockpick' stands in as the blueprint
+-- so the demo works with stock ox_inventory items; consume_blueprint = 0 keeps
+-- the item so you can re-test. In production, create a dedicated item (e.g.
+-- 'blueprint_pistol') and set consume_blueprint = 1.
+-- ============================================================
+INSERT INTO `nex_crafting_recipes`
+    (`group_id`, `name`, `label`, `description`, `result_item`, `result_amount`,
+     `craft_time`, `required_level`, `xp_reward`, `fail_chance`, `skill_check`,
+     `requires_blueprint`, `blueprint_item`, `consume_blueprint`, `position`) VALUES
+    ('grp_weapons', 'WEAPON_PISTOL', 'Pistol (Blueprint)',
+     'DEMO: hold a Lockpick (the stand-in blueprint) and press Learn to unlock, then craft.',
+     'WEAPON_PISTOL', 1, 12000, 1, 40, 20, 1,
+     1, 'lockpick', 0, 4);
+
+INSERT INTO `nex_crafting_recipe_ingredients` (`recipe_id`, `item`, `amount`, `position`)
+SELECT `id`, 'garbage',   5, 0 FROM `nex_crafting_recipes` WHERE `group_id`='grp_weapons' AND `name`='WEAPON_PISTOL'
+UNION ALL SELECT `id`, 'scrunchie', 2, 1 FROM `nex_crafting_recipes` WHERE `group_id`='grp_weapons' AND `name`='WEAPON_PISTOL';
+
+-- ============================================================
 -- Demo bench (public, Legion Square) + link all three groups
 -- ============================================================
 INSERT INTO `nex_crafting_benches`

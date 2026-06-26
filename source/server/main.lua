@@ -45,7 +45,8 @@ local function loadRecipeGroups()
 
     local recipes = MySQL.query.await([[
         SELECT id, group_id, name, label, description, result_item, result_amount, craft_time,
-               required_level, xp_reward, fail_chance, skill_check, position
+               required_level, xp_reward, fail_chance, skill_check,
+               requires_blueprint, blueprint_item, consume_blueprint, position
         FROM nex_crafting_recipes ORDER BY group_id, position ASC, id ASC
     ]]) or {}
 
@@ -71,6 +72,9 @@ local function loadRecipeGroups()
                 xpReward = r.xp_reward,
                 failChance = r.fail_chance,
                 skillCheck = tobool(r.skill_check),
+                requiresBlueprint = tobool(r.requires_blueprint),
+                blueprintItem = r.blueprint_item,
+                consumeBlueprint = tobool(r.consume_blueprint),
             })
         end
     end
@@ -238,11 +242,17 @@ local function writeRecipeGroup(group)
 
     for position, recipe in ipairs(group.recipes or {}) do
         local result = recipe.result or {}
+        local blueprintItem = recipe.blueprintItem
+        if type(blueprintItem) ~= 'string' or blueprintItem == '' then blueprintItem = nil end
+        -- A recipe only counts as blueprint-gated if it actually names an item.
+        local requiresBlueprint = (recipe.requiresBlueprint and blueprintItem) and 1 or 0
+
         local insertId = MySQL.insert.await([[
             INSERT INTO nex_crafting_recipes
                 (group_id, name, label, description, result_item, result_amount, craft_time,
-                 required_level, xp_reward, fail_chance, skill_check, position)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?)
+                 required_level, xp_reward, fail_chance, skill_check,
+                 requires_blueprint, blueprint_item, consume_blueprint, position)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
         ]], {
             group.id, recipe.name or '', recipe.label or recipe.name or '',
             recipe.description or nil,
@@ -252,6 +262,8 @@ local function writeRecipeGroup(group)
             tonumber(recipe.xpReward) or 10,
             tonumber(recipe.failChance) or 10,
             recipe.skillCheck ~= false and 1 or 0,
+            requiresBlueprint, requiresBlueprint == 1 and blueprintItem or nil,
+            recipe.consumeBlueprint == false and 0 or 1,
             position,
         })
 
@@ -433,6 +445,63 @@ local function getAllItemsCached()
     return allItemsCache
 end
 
+-- Build a { [itemName] = label } map for every item a bench's recipes touch
+-- (results, ingredients and blueprint items), resolved from the active
+-- inventory's registered labels. The bench UI uses it to show ox_inventory
+-- labels instead of raw item names. Falls back to the raw name when an item
+-- isn't registered, so nothing ever renders blank.
+local function buildItemLabels(recipes)
+    local all = getAllItemsCached()
+    local labels = {}
+    local function add(item)
+        if type(item) == 'string' and item ~= '' and labels[item] == nil then
+            local data = all[item]
+            labels[item] = (data and data.label) or item
+        end
+    end
+    for _, recipe in ipairs(recipes or {}) do
+        add(recipe.name)
+        add(recipe.result and recipe.result.item)
+        add(recipe.blueprintItem)
+        for _, ing in ipairs(recipe.ingredients or {}) do add(ing.item) end
+    end
+    return labels
+end
+
+-- ============================================================
+-- Blueprints (learnable recipe unlocks)
+-- ============================================================
+-- Recipes are keyed by their `name` (stable item identifier) — see the
+-- nex_crafting_player_blueprints table comment for why we don't use recipe ids.
+local function getLearnedRecipes(source)
+    local ident = Bridge.GetIdentifier(source)
+    local rows = MySQL.query.await(
+        'SELECT recipe_key FROM nex_crafting_player_blueprints WHERE identifier = ?', { ident }
+    ) or {}
+    local list = {}
+    for _, r in ipairs(rows) do list[#list + 1] = r.recipe_key end
+    return list
+end
+
+local function playerHasLearned(source, recipeName)
+    if not recipeName then return false end
+    local ident = Bridge.GetIdentifier(source)
+    local row = MySQL.scalar.await(
+        'SELECT 1 FROM nex_crafting_player_blueprints WHERE identifier = ? AND recipe_key = ? LIMIT 1',
+        { ident, recipeName }
+    )
+    return row ~= nil
+end
+
+-- A recipe is craftable only once any blueprint requirement is satisfied.
+local function blueprintSatisfied(source, recipe)
+    if not recipe or not recipe.requiresBlueprint or not recipe.blueprintItem then return true end
+    return playerHasLearned(source, recipe.name)
+end
+
+nexCrafting.GetLearnedRecipes = getLearnedRecipes
+nexCrafting.PlayerHasLearnedRecipe = playerHasLearned
+
 -- ============================================================
 -- Event handlers
 -- ============================================================
@@ -568,6 +637,10 @@ RegisterNetEvent('nex-crafting:server:requestBenchOpen', function(benchId)
         -- How many of each ingredient the player holds right now, so the UI can
         -- show have/need per material and offer "craft x N up to what you have".
         inventory = nexCrafting.Inventory.BuildIngredientCounts(src, bench.recipes or {}),
+        -- Which blueprint-gated recipes this player has already unlocked, and the
+        -- ox_inventory display labels for every item this bench references.
+        learnedRecipes = getLearnedRecipes(src),
+        itemLabels = buildItemLabels(bench.recipes or {}),
         config = {
             oxInventory = nexCrafting.Config.Get('settings.oxInventory'),
             itemImagePath = nexCrafting.Config.Get('settings.oxInventory.imagePath'),
@@ -588,6 +661,13 @@ RegisterNetEvent('nex-crafting:server:craftRecipe', function(benchId, recipeInde
     if not recipe then return end
 
     amount = clampCraftAmount(amount)
+
+    -- Blueprint gate: a recipe locked behind a blueprint can't be crafted until
+    -- the player has learned it (server-authoritative — the UI hides it too).
+    if not blueprintSatisfied(src, recipe) then
+        Bridge.Notify(src, { title = 'Crafting', message = nexCrafting.L('mustLearnFirst'), type = 'error' })
+        return
+    end
 
     local playerLevel = calcLevel(getPlayerXP(src).xp or 0)
     if (recipe.requiredLevel or 1) > playerLevel then
@@ -624,6 +704,11 @@ RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIn
     -- `amount` is appended LAST so the legacy CraftForPlayer export (which calls
     -- this with 3 args) keeps working — amount is nil there and clamps to 1.
     amount = clampCraftAmount(amount)
+
+    -- Re-check the blueprint gate here too: completeCraft is the step that
+    -- actually consumes materials and grants the item, so it must never trust
+    -- that craftRecipe already ran.
+    if not blueprintSatisfied(src, recipe) then return end
 
     local hasAll = nexCrafting.Inventory.HasIngredients(src, recipe.ingredients or {}, amount)
     if not hasAll then
@@ -668,6 +753,84 @@ RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIn
     })
     pushBenchInventory(src, bench)
 end)
+
+-- Learn a blueprint-gated recipe. The player must be holding the blueprint
+-- item; it's consumed (unless the recipe opts out) and the unlock is persisted
+-- per-identifier so it survives relog and recipe edits.
+local function learnRecipeFor(src, bench, recipe)
+    if not recipe or not recipe.requiresBlueprint then return false end
+    local blueprintItem = recipe.blueprintItem
+    if type(blueprintItem) ~= 'string' or blueprintItem == '' then return false end
+
+    -- Already known — just re-sync the client so the UI unlocks.
+    if playerHasLearned(src, recipe.name) then
+        TriggerClientEvent('nex-crafting:client:recipeLearned', src, { recipeName = recipe.name })
+        return true
+    end
+
+    if (nexCrafting.Inventory.GetItemCount(src, blueprintItem) or 0) < 1 then
+        Bridge.Notify(src, { title = 'Crafting', message = nexCrafting.L('needBlueprintToLearn'), type = 'error' })
+        return false
+    end
+
+    if recipe.consumeBlueprint ~= false then
+        if not nexCrafting.Inventory.RemoveItem(src, blueprintItem, 1) then
+            Bridge.Notify(src, { title = 'Crafting', message = nexCrafting.L('needBlueprintToLearn'), type = 'error' })
+            return false
+        end
+    end
+
+    local ident = Bridge.GetIdentifier(src)
+    MySQL.query.await(
+        'INSERT IGNORE INTO nex_crafting_player_blueprints (identifier, recipe_key) VALUES (?, ?)',
+        { ident, recipe.name }
+    )
+
+    Bridge.Notify(src, {
+        title = 'Crafting',
+        message = ('%s — %s'):format(nexCrafting.L('recipeLearned'), recipe.label or recipe.name),
+        type = 'success',
+    })
+    TriggerClientEvent('nex-crafting:client:recipeLearned', src, { recipeName = recipe.name })
+    if bench then pushBenchInventory(src, bench) end
+    return true
+end
+
+RegisterNetEvent('nex-crafting:server:learnRecipe', function(benchId, recipeIndex)
+    local src = source
+    local bench = benches[benchId]
+    if not bench then return end
+    if not playerHasBenchAccess(src, bench) then return end
+
+    local recipe = bench.recipes and bench.recipes[recipeIndex]
+    if not recipe then return end
+    learnRecipeFor(src, bench, recipe)
+end)
+
+-- Exposed so a blueprint item (e.g. an ox_inventory usable item) can unlock
+-- every recipe it gates without the player standing at a bench.
+nexCrafting.LearnBlueprintItem = function(src, blueprintItem)
+    if type(blueprintItem) ~= 'string' or blueprintItem == '' then return 0 end
+    local learned = 0
+    local seen = {}
+    for _, group in pairs(recipeGroups) do
+        for _, recipe in ipairs(group.recipes or {}) do
+            if recipe.requiresBlueprint and recipe.blueprintItem == blueprintItem and not seen[recipe.name] then
+                seen[recipe.name] = true
+                if not playerHasLearned(src, recipe.name) then
+                    local ident = Bridge.GetIdentifier(src)
+                    MySQL.query.await(
+                        'INSERT IGNORE INTO nex_crafting_player_blueprints (identifier, recipe_key) VALUES (?, ?)',
+                        { ident, recipe.name }
+                    )
+                    TriggerClientEvent('nex-crafting:client:recipeLearned', src, { recipeName = recipe.name })
+                    learned = learned + 1
+                end
+            end
+        end
+    end
+    return learned
+end
 
 RegisterNetEvent('nex-crafting:server:requestPlayerXP', function()
     local src = source

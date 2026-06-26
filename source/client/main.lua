@@ -155,6 +155,11 @@ RegisterNetEvent('nex-crafting:client:benchInventory', function(inventory)
     SendNUIMessage({ action = 'updateInventory', inventory = inventory or {} })
 end)
 
+-- A blueprint-gated recipe was just unlocked for this player.
+RegisterNetEvent('nex-crafting:client:recipeLearned', function(data)
+    SendNUIMessage({ action = 'recipeLearned', recipeName = data and data.recipeName })
+end)
+
 RegisterNetEvent('nex-crafting:client:receivePlayerInfo', function(data)
     SendNUIMessage({ action = 'receivePlayerInfo', name = data and data.name, license = data and data.license })
 end)

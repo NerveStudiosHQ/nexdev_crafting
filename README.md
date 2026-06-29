@@ -89,7 +89,7 @@ actually taught the player something new.
 ## Localization & item labels
 
 - The interaction prompt ("Use <bench>") is fully localized — add/adjust the
-  `useBench` key in `locales/<lang>.lua` and set `nexCrafting.Language` in
+  `useBench` key in `locales/<lang>.json` and set `nexCrafting.Language` in
   `settings/runtime.lua`.
 - Ingredient/result names in the bench UI show the **ox_inventory labels** for
   each item, falling back to the raw item name if it isn't registered.

@@ -1,6 +1,7 @@
 nexCrafting = nexCrafting or {}
 
-nexCrafting.Language = 'en'
+-- The active language is configured via settings.locale in settings/general.lua
+-- and resolved onto nexCrafting.Language in source/shared/bootstrap.lua.
 
 function nexCrafting.Debug(...)
     if nexCrafting.Config and nexCrafting.Config.Get then

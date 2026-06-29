@@ -5,11 +5,10 @@ lua54 'yes'
 name 'nex_crafting'
 author 'NEX Development | Donk'
 description 'Advanced Crafting System — React/Tailwind UI, multi-framework (ESX/QBox/QBCore)'
-version '1.0.6'
+version '1.0.7'
 
 shared_scripts {
     '@ox_lib/init.lua',
-    'locales/*.lua',
     'settings/runtime.lua',
     'settings/general.lua',
     'source/shared/definitions.lua',
@@ -45,6 +44,7 @@ ui_page 'web/build/index.html'
 files {
     'web/build/index.html',
     'web/build/assets/**/*',
+    'locales/*.json',
 }
 
 dependencies {
@@ -55,5 +55,4 @@ dependencies {
 escrow_ignore {
     'settings/*.lua',
     'integrations/*.lua',
-    'locales/*.lua',
 }

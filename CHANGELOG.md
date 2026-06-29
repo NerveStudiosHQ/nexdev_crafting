@@ -3,6 +3,20 @@
 All notable changes to **nex_crafting**. The latest entry here is what gets
 published to the release post, so keep the top section curated.
 
+## v1.0.7 — 2026-06-29
+
+### Changed
+- **Locale files are now JSON.** The eight shipped translations moved from Lua tables (`locales/<code>.lua`) to plain JSON (`locales/<code>.json`). They're loaded at resource start and behave exactly as before — same keys, same `%s`/`%d` placeholders, same English fallback — so nothing changes in-game.
+
+### Added
+- **`settings.locale` option.** Choose the active language from `settings/general.lua` (`locale = 'en'`) instead of a separate file. Shipped locales: `en, de, fr, es, it, nl, pl, pt`; drop in a new `locales/<code>.json` to add your own.
+
+### Notes
+- Locale JSON ships as plain, editable files (FiveM escrow only encrypts Lua), so your translations are never locked. If you maintain **customized locale files**, recreate them as `locales/<code>.json` — the old `locales/<code>.lua` files are no longer loaded. The active language is now set via `settings.locale`, not `nexCrafting.Language`.
+
+### Changed Files
+All files — full reinstall recommended.
+
 ## v1.0.6 — 2026-06-26
 
 ### Added

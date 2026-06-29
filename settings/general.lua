@@ -12,6 +12,11 @@ nexCrafting.ConfigData = {
     settings = {
         debug = true,
 
+        -- Active language for all in-game text and the UI. Pick any locale that
+        -- has a matching file in locales/<code>.json. Shipped: en, de, fr, es,
+        -- it, nl, pl, pt. Add your own by dropping in a new locales/<code>.json.
+        locale = 'en',
+
         -- UI theme. The panel is monochrome (black + one accent color).
         -- Set accentColor to any hex color to recolor the whole UI, e.g.
         -- '#FFFFFF' (white, default), '#E11D48' (red), '#F59E0B' (gold), '#3B82F6' (blue).

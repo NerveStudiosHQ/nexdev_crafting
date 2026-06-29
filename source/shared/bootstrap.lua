@@ -31,6 +31,39 @@ function nexCrafting.DeepCopy(orig)
     return copy
 end
 
+-- Locale strings live as JSON (locales/<lang>.json) and are loaded into the
+-- Locales table here at resource start. We only need the active language plus
+-- English (the fallback used by nexCrafting.L). Runs on client and server —
+-- bootstrap.lua is a shared_script, and the JSON files are shipped to the
+-- client via the files{} block in fxmanifest.lua so LoadResourceFile can read
+-- them on both sides.
+Locales = Locales or {}
+
+local function loadLocale(lang)
+    if not lang or Locales[lang] then return end
+    local raw = LoadResourceFile(GetCurrentResourceName(), ('locales/%s.json'):format(lang))
+    if not raw then
+        print(('^1[nex-Crafting]^7 Missing locale file: ^3locales/%s.json^7'):format(lang))
+        return
+    end
+    local ok, data = pcall(json.decode, raw)
+    if ok and type(data) == 'table' then
+        Locales[lang] = data
+    else
+        print(('^1[nex-Crafting]^7 Failed to parse locale file: ^3locales/%s.json^7'):format(lang))
+    end
+end
+
+-- The active language is a server-owner setting (settings.locale in
+-- settings/general.lua, loaded before this file). Mirror it onto
+-- nexCrafting.Language so every consumer — nexCrafting.L and the locale payload
+-- main.lua sends to the UI — reads a single resolved value.
+local settings = nexCrafting.ConfigData and nexCrafting.ConfigData.settings
+nexCrafting.Language = (settings and settings.locale) or nexCrafting.Language or 'en'
+
+loadLocale('en')
+loadLocale(nexCrafting.Language)
+
 -- Translate a locale key against the active language (nexCrafting.Language),
 -- falling back to English and finally the raw key. Trailing args are passed
 -- through string.format, so callers can do nexCrafting.L('useBench', name).

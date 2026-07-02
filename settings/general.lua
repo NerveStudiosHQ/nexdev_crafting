@@ -78,6 +78,13 @@ nexCrafting.ConfigData = {
             -- once feels like 5 crafts). Set false to keep batches near-instant.
             scaleCraftTimeWithAmount = true,
 
+            -- Stamp crafted items with craftedBy/craftedAt/recipe metadata.
+            -- WARNING: ox_inventory only stacks items whose metadata matches
+            -- exactly, so enabling this puts every individual craft in its own
+            -- inventory slot (the timestamp differs between crafts). Leave
+            -- false if you want crafted items to stack normally.
+            craftedItemMetadata = false,
+
             skillCheck = {
                 enabled = true,
                 difficulty = 'easy',

@@ -265,22 +265,29 @@ end
 -- @param recipe: table|nil - the recipe data (used to tag metadata)
 -- @return: boolean - whether the item was successfully created
 --
--- Creates an item with crafting metadata (craftedBy, craftedAt, recipe, durability).
+-- Creates an item, attaching durability metadata when the item defines it and
+-- (optionally) craftedBy/craftedAt/recipe provenance tags.
 -- Internally calls AddItem with the generated metadata.
 ----------------------------------------------------------------
 function nexCrafting.Inventory.CreateCraftedItem(source, itemName, amount, recipe)
     amount = amount or 1
     local metadata = {}
     local itemData = nexCrafting.Inventory.GetItemData(itemName)
-    if itemData then
-        if itemData.durability then
-            metadata.durability = 100
-        end
+    if itemData and itemData.durability then
+        metadata.durability = 100
+    end
+    -- ox_inventory only stacks items whose metadata matches exactly, so the
+    -- provenance tags (craftedAt changes every craft) force each craft into
+    -- its own slot. They are opt-in for owners who prefer the tags over stacking.
+    if nexCrafting.Config and nexCrafting.Config.Get('settings.crafting.craftedItemMetadata') then
         metadata.craftedBy = GetPlayerName(source)
         metadata.craftedAt = os.time()
         if recipe and recipe.name then
             metadata.recipe = recipe.name
         end
+    end
+    if not next(metadata) then
+        metadata = nil
     end
     return nexCrafting.Inventory.AddItem(source, itemName, amount, metadata)
 end

@@ -3,6 +3,20 @@
 All notable changes to **nex_crafting**. The latest entry here is what gets
 published to the release post, so keep the top section curated.
 
+## v1.0.8 — 2026-07-02
+
+### Fixed
+- **Crafted items now stack in ox_inventory.** Every craft used to stamp the result with `craftedBy`/`craftedAt` metadata, and since ox_inventory only stacks items whose metadata matches exactly (the timestamp differs between crafts), crafting the same item twice produced two un-stackable copies — while batch crafts stacked because the whole batch shares one metadata table. Crafted items now carry no metadata by default (items with durability still get `durability = 100`), so they stack with each other and with items obtained anywhere else.
+
+### Added
+- **`settings.crafting.craftedItemMetadata` option.** Set it to `true` in `settings/general.lua` to restore the old behaviour and keep tagging crafted items with `craftedBy`/`craftedAt`/`recipe` metadata — for servers that want provenance on crafted items more than stacking. Default `false`.
+
+### Notes
+- Items crafted **before** this update keep their old metadata, so they won't merge with freshly crafted ones — only new crafts stack with new crafts.
+
+### Changed Files
+`fxmanifest.lua`, `integrations/inventory.lua`, `settings/general.lua` — the two script files are escrow-ignored, so re-apply any custom edits you've made to them before dropping them in.
+
 ## v1.0.7 — 2026-06-29
 
 ### Changed

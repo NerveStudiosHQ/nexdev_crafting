@@ -3,7 +3,7 @@ game 'gta5'
 lua54 'yes'
 
 name 'nex_crafting'
-author 'NEX Development | Donk'
+author 'NEX.dev (donk, wreckz, 6disr)'
 description 'Advanced Crafting System — React/Tailwind UI, multi-framework (ESX/QBox/QBCore)'
 version '1.0.8'
 

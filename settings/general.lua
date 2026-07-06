@@ -68,6 +68,13 @@ nexCrafting.ConfigData = {
             },
         },
 
+        -- Inventory integration mode:
+        --   'auto'   -> use ox_inventory when found
+        --   'custom' -> force integrations/custom_inventory.lua
+        inventory = {
+            mode = 'auto',
+        },
+
         crafting = {
             -- Highest quantity a player may craft in a single batch from the
             -- expanded recipe window. The "craft x N" selector is also capped by

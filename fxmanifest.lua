@@ -29,6 +29,7 @@ server_scripts {
     'source/server/database.lua',
     'source/server/bridge.lua',
     'settings/discord.lua',
+    'integrations/custom_inventory.lua',
     'integrations/inventory.lua',
     'integrations/framework.lua',
     'source/server/config.lua',

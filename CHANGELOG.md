@@ -3,6 +3,12 @@
 All notable changes to **nex_crafting**. The latest entry here is what gets
 published to the release post, so keep the top section curated.
 
+## v1.0.9 - 2026-07-06
+
+### Changed
+- Discord bot token convar: `setr nex_crafting_bot_token "YOUR_BOT_TOKEN_HERE"`.
+- Added inventory support in `integrations/custom_inventory.lua` 
+
 ## v1.0.8 — 2026-07-02
 
 ### Fixed

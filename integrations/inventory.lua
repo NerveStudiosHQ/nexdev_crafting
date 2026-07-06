@@ -19,18 +19,65 @@
 ----------------------------------------------------------------
 local ox_inventory = nil
 local inventoryReady = false
+local customInventory = nexCrafting.CustomInventory
+local inventorySettings = nexCrafting.ConfigData and nexCrafting.ConfigData.settings and nexCrafting.ConfigData.settings.inventory or {}
+local inventoryMode = (inventorySettings and inventorySettings.mode) or 'auto'
+local bridge = nil
 
-if GetResourceState('ox_inventory') == 'started' then
+local function isBridgeReady()
+    return bridge ~= nil
+end
+
+local function callBridge(name, ...)
+    if not isBridgeReady() then return nil end
+    local fn = bridge[name]
+    if type(fn) ~= 'function' then return nil end
+    return fn(bridge, ...)
+end
+
+local function isCustomMode()
+    return inventoryMode == 'custom'
+end
+
+local function isCustomReady()
+    return customInventory
+        and type(customInventory.IsReady) == 'function'
+        and customInventory.IsReady()
+end
+
+local function callCustom(name, ...)
+    if not customInventory then return nil end
+    local fn = customInventory[name]
+    if type(fn) ~= 'function' then return nil end
+    return fn(...)
+end
+
+if isCustomMode() then
+    if isCustomReady() then
+        print('^2[nex-Crafting]^7 custom inventory mode enabled')
+    else
+        print('^1[nex-Crafting]^7 custom inventory mode enabled, but adapter is not ready')
+    end
+end
+
+if not isCustomMode() and GetResourceState('ox_inventory') == 'started' then
     ox_inventory = exports.ox_inventory
     inventoryReady = true
     print('^2[nex-Crafting]^7 ox_inventory detected and loaded')
+elseif not isCustomMode() then
+    print('^3[nex-Crafting]^7 ox_inventory not found, using optional fallback')
+end
+
+if GetResourceState('nex_bridge') == 'started' then
+    bridge = exports['nex_bridge']
+    print('^2[nex-Crafting]^7 nex_bridge detected and loaded')
 else
-    print('^3[nex-Crafting]^7 ox_inventory not found, using bridge fallback')
+    print('^3[nex-Crafting]^7 nex_bridge not found (safe fallback mode)')
 end
 
 CreateThread(function()
     Wait(2000)
-    if not inventoryReady and GetResourceState('ox_inventory') == 'started' then
+    if (not isCustomMode()) and (not inventoryReady) and GetResourceState('ox_inventory') == 'started' then
         ox_inventory = exports.ox_inventory
         inventoryReady = true
         print('^2[nex-Crafting]^7 ox_inventory detected (delayed)')
@@ -45,6 +92,7 @@ end)
 -- and implement the functions below with your own inventory calls.
 ----------------------------------------------------------------
 function nexCrafting.Inventory.IsOxInventory()
+    if isCustomMode() then return false end
     return inventoryReady and ox_inventory ~= nil
 end
 
@@ -61,12 +109,14 @@ end
 --   return exports['codem-inventory']:GetItemCount(source, itemName) or 0
 ----------------------------------------------------------------
 function nexCrafting.Inventory.GetItemCount(source, itemName)
+    if isCustomMode() and isCustomReady() then
+        return callCustom('GetItemCount', source, itemName) or 0
+    end
     if nexCrafting.Inventory.IsOxInventory() then
         local count = ox_inventory:GetItemCount(source, itemName)
         return count or 0
     end
-    local Bridge = exports['nex_bridge']
-    return Bridge:GetItemCount(source, itemName) or 0
+    return callBridge('GetItemCount', source, itemName) or 0
 end
 
 ----------------------------------------------------------------
@@ -81,12 +131,16 @@ end
 ----------------------------------------------------------------
 function nexCrafting.Inventory.CanCarryItem(source, itemName, amount)
     amount = amount or 1
+    if isCustomMode() and isCustomReady() then
+        return callCustom('CanCarryItem', source, itemName, amount) and true or false
+    end
     if nexCrafting.Inventory.IsOxInventory() then
         local canCarry = ox_inventory:CanCarryItem(source, itemName, amount)
         return canCarry
     end
-    local Bridge = exports['nex_bridge']
-    return Bridge:CanCarryItem(source, itemName, amount)
+    local canCarry = callBridge('CanCarryItem', source, itemName, amount)
+    if canCarry == nil then return false end
+    return canCarry and true or false
 end
 
 ----------------------------------------------------------------
@@ -103,13 +157,17 @@ end
 function nexCrafting.Inventory.AddItem(source, itemName, amount, metadata)
     amount = amount or 1
     metadata = metadata or nil
+    if isCustomMode() and isCustomReady() then
+        return callCustom('AddItem', source, itemName, amount, metadata) and true or false
+    end
     if nexCrafting.Inventory.IsOxInventory() then
         local success = ox_inventory:AddItem(source, itemName, amount, metadata)
         nexCrafting.Debug('AddItem:', itemName, 'x', amount, 'success:', success)
         return success
     end
-    local Bridge = exports['nex_bridge']
-    return Bridge:AddItem(source, itemName, amount, metadata)
+    local success = callBridge('AddItem', source, itemName, amount, metadata)
+    if success == nil then return false end
+    return success and true or false
 end
 
 ----------------------------------------------------------------
@@ -126,13 +184,17 @@ end
 ----------------------------------------------------------------
 function nexCrafting.Inventory.RemoveItem(source, itemName, amount, metadata, slot)
     amount = amount or 1
+    if isCustomMode() and isCustomReady() then
+        return callCustom('RemoveItem', source, itemName, amount, metadata, slot) and true or false
+    end
     if nexCrafting.Inventory.IsOxInventory() then
         local success = ox_inventory:RemoveItem(source, itemName, amount, metadata, slot)
         nexCrafting.Debug('RemoveItem:', itemName, 'x', amount, 'success:', success)
         return success
     end
-    local Bridge = exports['nex_bridge']
-    return Bridge:RemoveItem(source, itemName, amount)
+    local success = callBridge('RemoveItem', source, itemName, amount)
+    if success == nil then return false end
+    return success and true or false
 end
 
 ----------------------------------------------------------------
@@ -144,12 +206,14 @@ end
 --   return exports['qs-inventory']:GetInventory(source) or {}
 ----------------------------------------------------------------
 function nexCrafting.Inventory.GetItems(source)
+    if isCustomMode() and isCustomReady() then
+        return callCustom('GetItems', source) or {}
+    end
     if nexCrafting.Inventory.IsOxInventory() then
         local items = ox_inventory:GetInventoryItems(source)
         return items or {}
     end
-    local Bridge = exports['nex_bridge']
-    return Bridge:GetItems(source) or {}
+    return callBridge('GetItems', source) or {}
 end
 
 ----------------------------------------------------------------
@@ -159,6 +223,9 @@ end
 -- @return: table|nil - the item data in that slot, or nil
 ----------------------------------------------------------------
 function nexCrafting.Inventory.GetSlot(source, slot)
+    if isCustomMode() and isCustomReady() then
+        return callCustom('GetSlot', source, slot)
+    end
     if nexCrafting.Inventory.IsOxInventory() then
         local item = ox_inventory:GetSlot(source, slot)
         return item
@@ -175,6 +242,9 @@ end
 -- Not player-specific - this is the item template.
 ----------------------------------------------------------------
 function nexCrafting.Inventory.GetItemData(itemName)
+    if isCustomMode() and isCustomReady() then
+        return callCustom('GetItemData', itemName)
+    end
     if nexCrafting.Inventory.IsOxInventory() then
         local item = ox_inventory:Items(itemName)
         return item
@@ -190,6 +260,9 @@ end
 -- @return: boolean - whether metadata was successfully updated
 ----------------------------------------------------------------
 function nexCrafting.Inventory.SetMetadata(source, slot, metadata)
+    if isCustomMode() and isCustomReady() then
+        return callCustom('SetMetadata', source, slot, metadata) and true or false
+    end
     if nexCrafting.Inventory.IsOxInventory() then
         ox_inventory:SetMetadata(source, slot, metadata)
         return true
@@ -208,6 +281,9 @@ end
 ----------------------------------------------------------------
 function nexCrafting.Inventory.GetDamagedItems(source, threshold)
     threshold = threshold or 100
+    if isCustomMode() and isCustomReady() then
+        return callCustom('GetDamagedItems', source, threshold) or {}
+    end
     local damagedItems = {}
     if nexCrafting.Inventory.IsOxInventory() then
         local items = ox_inventory:GetInventoryItems(source)
@@ -242,6 +318,10 @@ end
 ----------------------------------------------------------------
 function nexCrafting.Inventory.RepairItem(source, slot, restoreAmount)
     restoreAmount = restoreAmount or 100
+    if isCustomMode() and isCustomReady() then
+        local ok, durability = callCustom('RepairItem', source, slot, restoreAmount)
+        return ok and true or false, durability or 0
+    end
     if nexCrafting.Inventory.IsOxInventory() then
         local item = ox_inventory:GetSlot(source, slot)
         if item and item.metadata then
@@ -333,6 +413,9 @@ end
 -- Each source is wrapped in pcall so failures silently move to the next.
 ----------------------------------------------------------------
 function nexCrafting.Inventory.GetAllItems()
+    if isCustomMode() and isCustomReady() then
+        return callCustom('GetAllItems') or {}
+    end
     local result = {}
 
     local function formatItems(source, items, nameKey)
@@ -471,6 +554,10 @@ end
 -- If your inventory doesn't support stashes, this can be a no-op.
 ----------------------------------------------------------------
 function nexCrafting.Inventory.RegisterBenchStash(benchId, benchName)
+    if isCustomMode() and isCustomReady() then
+        callCustom('RegisterBenchStash', benchId, benchName)
+        return
+    end
     local oxSettings = nexCrafting.Config and nexCrafting.Config.Get('settings.oxInventory') or {}
     local benchStash = oxSettings.benchStash or {}
     if not benchStash.enabled then return end
@@ -489,6 +576,9 @@ end
 -- Opens the bench stash for a player (ox_inventory only).
 ----------------------------------------------------------------
 function nexCrafting.Inventory.OpenBenchStash(source, benchId)
+    if isCustomMode() and isCustomReady() then
+        return callCustom('OpenBenchStash', source, benchId) and true or false
+    end
     local oxSettings = nexCrafting.Config and nexCrafting.Config.Get('settings.oxInventory') or {}
     local benchStash = oxSettings.benchStash or {}
     if not benchStash.enabled then return false end

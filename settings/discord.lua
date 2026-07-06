@@ -1,7 +1,8 @@
 Config = {}
 
 Config.Discord = {
-    botToken = "",
+    -- Read from server.cfg: setr nex_crafting_bot_token "YOUR_BOT_TOKEN_HERE"
+    botToken = GetConvar("nex_crafting_bot_token", ""),
     serverId = "",
     adminRoles = {
         "1234567890123456789",

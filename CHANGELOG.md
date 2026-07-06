@@ -3,11 +3,16 @@
 All notable changes to **nex_crafting**. The latest entry here is what gets
 published to the release post, so keep the top section curated.
 
-## v1.0.9 - 2026-07-06
+## v1.0.9 — 2026-07-06
+
+### Added
+- **Custom inventory support.** The new `integrations/custom_inventory.lua` adapter lets nex_crafting run on any inventory resource: set `settings.inventory.mode = 'custom'` in `settings/general.lua`, point the adapter at your inventory's exports, and every item operation routes through it. The default mode `'auto'` keeps using ox_inventory when it's running, so existing installs are unaffected.
 
 ### Changed
-- Discord bot token convar: `setr nex_crafting_bot_token "YOUR_BOT_TOKEN_HERE"`.
-- Added inventory support in `integrations/custom_inventory.lua` 
+- **Discord bot token moved to a convar.** Set `setr nex_crafting_bot_token "YOUR_BOT_TOKEN_HERE"` in your `server.cfg` — `settings/discord.lua` now reads it via `GetConvar`, so the token no longer lives in the resource files.
+
+### Changed Files
+`fxmanifest.lua`, `integrations/custom_inventory.lua`, `integrations/inventory.lua`, `settings/discord.lua`, `settings/general.lua` — the integrations/settings files are escrow-ignored, so re-apply any custom edits you've made to them before dropping them in.
 
 ## v1.0.8 — 2026-07-02
 

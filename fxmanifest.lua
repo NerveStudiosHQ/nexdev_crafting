@@ -5,7 +5,7 @@ lua54 'yes'
 name 'nex_crafting'
 author 'NEX.dev (donk, wreckz, 6disr)'
 description 'Advanced Crafting System — React/Tailwind UI, multi-framework (ESX/QBox/QBCore)'
-version '1.0.9'
+version '1.1.0'
 
 shared_scripts {
     '@ox_lib/init.lua',

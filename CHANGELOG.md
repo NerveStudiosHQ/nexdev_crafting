@@ -3,6 +3,17 @@
 All notable changes to **nex_crafting**. The latest entry here is what gets
 published to the release post, so keep the top section curated.
 
+## v1.1.0 — 2026-07-12
+
+### Added
+- **`.webp` item image support.** New `settings.oxInventory.imageExtension` option in `settings/general.lua` — set it to `'webp'` (default `'png'`) and every item image URL the resource builds (bench recipes, materials, blueprint items, and the creator's item browser) uses that extension.
+
+### Fixed
+- **Bench props sometimes spawned slowly or not at all.** Model and crafting-animation loading used a hand-rolled `HasModelLoaded` poll that waited in 50ms ticks and silently gave up after 2.5 seconds. Everything now loads through ox_lib (`lib.requestModel` / `lib.requestAnimDict`), which returns the moment the asset is streamed in and allows a proper 10-second window. An invalid prop model still degrades gracefully — the bench spawns as a zone-only bench instead of erroring.
+
+### Changed Files
+`fxmanifest.lua`, `settings/general.lua`, `integrations/client.lua`, `integrations/inventory.lua`, `source/client/main.lua`, `source/client/benches.lua`, `source/client/placer.lua`, `source/server/main.lua`, `web/build/` — the settings/integrations files are escrow-ignored, so re-apply any custom edits you've made to them before dropping them in.
+
 ## v1.0.9 — 2026-07-06
 
 ### Added

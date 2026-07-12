@@ -70,10 +70,9 @@ local function spawnBench(bench, settings, propModels)
     local hash = getPropHash(bench.propModel or 'workbench', propModels)
     local obj = nil
     if hash and hash ~= 0 then
-        RequestModel(hash)
-        local tries = 0
-        while not HasModelLoaded(hash) and tries < 50 do Wait(50); tries = tries + 1 end
-        if HasModelLoaded(hash) then
+        -- pcall: lib.requestModel errors on an invalid model or timeout; a bad
+        -- propModel should just skip the prop, not kill the bench spawner.
+        if pcall(lib.requestModel, hash, 10000) then
             -- Spawn at the EXACT coords the admin chose (visual placement, manual
             -- entry, or "use current location"). No auto ground-snapping — we
             -- trust the input.
@@ -231,6 +230,8 @@ AddEventHandler('onResourceStop', function(resource)
 end)
 
 CreateThread(function()
-    while not nexCrafting.GetConfig() do Wait(250) end
+    -- Config is pushed by the server shortly after join; benches can't spawn
+    -- without it, so wait indefinitely rather than polling on a timer.
+    lib.waitFor(nexCrafting.GetConfig, nil, false)
     TriggerServerEvent('nex-crafting:server:requestBenches')
 end)

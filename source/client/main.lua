@@ -48,10 +48,9 @@ end)
 -- ============================================================
 local function playAnim(dict, anim, duration)
     local ped = PlayerPedId()
-    RequestAnimDict(dict)
-    local tries = 0
-    while not HasAnimDictLoaded(dict) and tries < 50 do Wait(50); tries = tries + 1 end
-    if HasAnimDictLoaded(dict) then
+    -- pcall: lib.requestAnimDict errors on an invalid dict or timeout; a bad
+    -- anim config should just skip the animation, not break the craft flow.
+    if pcall(lib.requestAnimDict, dict, 10000) then
         TaskPlayAnim(ped, dict, anim, 8.0, -8.0, duration, 49, 0, false, false, false)
     end
 end

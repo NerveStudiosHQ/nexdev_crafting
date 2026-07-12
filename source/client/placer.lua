@@ -16,10 +16,10 @@ local placerEntity = nil
 local hiddenBenchId = nil
 
 local function loadModel(hash)
-    RequestModel(hash)
-    local tries = 0
-    while not HasModelLoaded(hash) and tries < 50 do Wait(50); tries = tries + 1 end
-    return HasModelLoaded(hash)
+    -- pcall: lib.requestModel errors on an invalid model or timeout; we want a
+    -- false return so the placer can bail out cleanly instead of breaking.
+    local ok = pcall(lib.requestModel, hash, 10000)
+    return ok
 end
 
 -- A ground-snapped spot a couple metres in front of the player, so a fresh

@@ -174,6 +174,7 @@ export default function BenchApp() {
                     playerLevel={playerLevel}
                     inventory={inventory}
                     imagePath={state.itemImagePath}
+                    imageExtension={state.itemImageExtension}
                     blueprintLocked={isBlueprintLocked(recipe)}
                     labelFor={labelFor}
                     t={t}
@@ -195,6 +196,7 @@ export default function BenchApp() {
               playerLevel={playerLevel}
               inventory={inventory}
               imagePath={state.itemImagePath}
+              imageExtension={state.itemImageExtension}
               maxCraftAmount={maxCraftAmount}
               blueprintLocked={isBlueprintLocked(selected.recipe)}
               labelFor={labelFor}
@@ -216,7 +218,7 @@ export default function BenchApp() {
   );
 }
 
-function RecipeCard({ recipe, playerLevel, inventory, imagePath, blueprintLocked, labelFor = (n) => n, t = (k, f) => f || k, onOpen }) {
+function RecipeCard({ recipe, playerLevel, inventory, imagePath, imageExtension, blueprintLocked, labelFor = (n) => n, t = (k, f) => f || k, onOpen }) {
   const requiredLevel = recipe.requiredLevel || 1;
   const locked = requiredLevel > playerLevel;
   const resultItem = recipe.result?.item || recipe.name;
@@ -235,7 +237,7 @@ function RecipeCard({ recipe, playerLevel, inventory, imagePath, blueprintLocked
     >
       <div className="relative w-full h-[100px] bg-black/40 rounded-ox flex items-center justify-center border border-white/10 overflow-hidden mb-3">
         <img
-          src={getItemImagePath(resultItem, imagePath)}
+          src={getItemImagePath(resultItem, imagePath, imageExtension)}
           alt={resultItem}
           className="max-w-[64px] max-h-[64px] object-contain"
           onError={(e) => { e.currentTarget.style.opacity = '0.2'; }}
@@ -277,7 +279,7 @@ function RecipeCard({ recipe, playerLevel, inventory, imagePath, blueprintLocked
             return (
               <div key={i} className="flex items-center gap-1" title={`${labelFor(ing.item)} — have ${have}`}>
                 <img
-                  src={getItemImagePath(ing.item, imagePath)}
+                  src={getItemImagePath(ing.item, imagePath, imageExtension)}
                   alt={ing.item}
                   className="w-4 h-4 object-contain"
                   onError={(e) => { e.currentTarget.style.opacity = '0.3'; }}
@@ -295,7 +297,7 @@ function RecipeCard({ recipe, playerLevel, inventory, imagePath, blueprintLocked
   );
 }
 
-function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, maxCraftAmount, blueprintLocked, labelFor = (n) => n, onClose, onCraft, onLearn, t }) {
+function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, imageExtension, maxCraftAmount, blueprintLocked, labelFor = (n) => n, onClose, onCraft, onLearn, t }) {
   const requiredLevel = recipe.requiredLevel || 1;
   const locked = requiredLevel > playerLevel;
   const resultItem = recipe.result?.item || recipe.name;
@@ -347,7 +349,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
           </motion.button>
           <div className="relative w-16 h-16 bg-black/40 rounded-ox flex items-center justify-center border border-white/10 overflow-hidden shrink-0">
             <img
-              src={getItemImagePath(resultItem, imagePath)}
+              src={getItemImagePath(resultItem, imagePath, imageExtension)}
               alt={resultItem}
               className="max-w-[44px] max-h-[44px] object-contain"
               onError={(e) => { e.currentTarget.style.opacity = '0.2'; }}
@@ -415,7 +417,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
                     >
                       <div className="w-8 h-8 rounded-ox-sm bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
                         <img
-                          src={getItemImagePath(ing.item, imagePath)}
+                          src={getItemImagePath(ing.item, imagePath, imageExtension)}
                           alt={ing.item}
                           className="w-5 h-5 object-contain"
                           onError={(e) => { e.currentTarget.style.opacity = '0.3'; }}
@@ -448,7 +450,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
             <div className="flex items-start gap-3 rounded-ox border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2.5">
               <div className="w-8 h-8 rounded-ox-sm bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
                 <img
-                  src={getItemImagePath(recipe.blueprintItem, imagePath)}
+                  src={getItemImagePath(recipe.blueprintItem, imagePath, imageExtension)}
                   alt={recipe.blueprintItem}
                   className="w-5 h-5 object-contain"
                   onError={(e) => { e.currentTarget.style.opacity = '0.3'; }}

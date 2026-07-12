@@ -52,6 +52,7 @@ const initialState = {
   settings: {},
   locale: {},
   itemImagePath: 'nui://ox_inventory/web/images/',
+  itemImageExtension: 'png',
   allItems: {},
   allItemsList: [],
   itemLabels: {}, // { [itemName]: label } resolved from the inventory for the open bench
@@ -90,6 +91,7 @@ export function AppProvider({ children }) {
             settings: data.settings || {},
             locale: data.locale || {},
             itemImagePath: data.itemImagePath || 'nui://ox_inventory/web/images/',
+            itemImageExtension: data.itemImageExtension || 'png',
             allItems: itemsObj,
             allItemsList: list,
             coords: data.coords || { x: 0, y: 0, z: 0 },
@@ -111,6 +113,7 @@ export function AppProvider({ children }) {
             maxCraftAmount: (data.config && data.config.maxCraftAmount) || 10,
             locale: data.locale || {},
             itemImagePath: (data.config && data.config.itemImagePath) || 'nui://ox_inventory/web/images/',
+            itemImageExtension: (data.config && data.config.itemImageExtension) || 'png',
           });
           break;
         case 'updateInventory':

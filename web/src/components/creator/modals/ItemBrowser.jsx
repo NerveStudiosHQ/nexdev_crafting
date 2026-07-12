@@ -80,7 +80,7 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
               >
                 <div className="h-16 flex items-center justify-center mb-2.5">
                   <img
-                    src={getItemImagePath(item.name, state.itemImagePath)}
+                    src={getItemImagePath(item.name, state.itemImagePath, state.itemImageExtension)}
                     alt={item.name}
                     className="max-h-14 max-w-14 object-contain"
                     onError={(e) => { e.currentTarget.style.opacity = '0.2'; }}

@@ -35,7 +35,8 @@ export function onMessage(handler) {
   return () => window.removeEventListener('message', listener);
 }
 
-export function getItemImagePath(itemName, imagePath) {
+export function getItemImagePath(itemName, imagePath, imageExtension) {
   const base = imagePath || 'nui://ox_inventory/web/images/';
-  return base + (itemName || '') + '.png';
+  const ext = imageExtension || 'png';
+  return base + (itemName || '') + '.' + ext;
 }

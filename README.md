@@ -42,6 +42,8 @@ the UI rewrites `settings/general.lua` so your changes persist across restarts.
 Item-image path defaults to `nui://ox_inventory/web/images/`. If you use
 a different inventory, change it in `settings/general.lua` →
 `settings.oxInventory.imagePath` or in `integrations/client.lua`.
+If your images are `.webp` instead of `.png`, set
+`settings.oxInventory.imageExtension = 'webp'`.
 
 ## Permissions
 

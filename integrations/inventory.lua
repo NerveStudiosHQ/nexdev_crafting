@@ -385,6 +385,7 @@ function nexCrafting.Inventory.GetInventoryForUI(source)
     local formattedItems = {}
     local oxSettings = nexCrafting.Config and nexCrafting.Config.Get('settings.oxInventory') or {}
     local imagePath = nexCrafting.ItemImagePath or oxSettings.imagePath or 'nui://ox_inventory/web/images/'
+    local imageExtension = oxSettings.imageExtension or 'png'
     for slot, item in pairs(items) do
         if item then
             local itemData = nexCrafting.Inventory.GetItemData(item.name)
@@ -396,7 +397,7 @@ function nexCrafting.Inventory.GetInventoryForUI(source)
                 weight = item.weight or (itemData and itemData.weight) or 0,
                 durability = item.metadata and item.metadata.durability or nil,
                 metadata = item.metadata,
-                image = imagePath .. (item.name) .. '.png'
+                image = imagePath .. (item.name) .. '.' .. imageExtension
             })
         end
     end

@@ -609,6 +609,7 @@ local function sendCreatorData(src)
         locale = Locales[nexCrafting.Language] or {},
         settings = nexCrafting.Config.Get('settings'),
         itemImagePath = nexCrafting.Config.Get('settings.oxInventory.imagePath'),
+        itemImageExtension = nexCrafting.Config.Get('settings.oxInventory.imageExtension'),
         allItems = getAllItemsCached(),
     })
 end
@@ -644,6 +645,7 @@ RegisterNetEvent('nex-crafting:server:requestBenchOpen', function(benchId)
         config = {
             oxInventory = nexCrafting.Config.Get('settings.oxInventory'),
             itemImagePath = nexCrafting.Config.Get('settings.oxInventory.imagePath'),
+            itemImageExtension = nexCrafting.Config.Get('settings.oxInventory.imageExtension'),
             accentColor = nexCrafting.Config.Get('settings.theme.accentColor'),
             maxCraftAmount = getMaxCraftAmount(),
         },

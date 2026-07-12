@@ -25,9 +25,12 @@
 -- Example for custom web URL:
 --   return 'https://your-cdn.com/images/' .. itemName .. '.png'
 ----------------------------------------------------------------
+-- The file extension ('png' or 'webp') is configured in settings/general.lua
+-- under settings.oxInventory.imageExtension.
 function nexCrafting.GetItemImagePath(itemName)
     local path = nexCrafting.ItemImagePath or 'nui://ox_inventory/web/images/'
-    return path .. itemName .. '.png'
+    local extension = (nexCrafting.GetConfig and nexCrafting.GetConfig('settings.oxInventory.imageExtension')) or 'png'
+    return path .. itemName .. '.' .. extension
 end
 
 ----------------------------------------------------------------

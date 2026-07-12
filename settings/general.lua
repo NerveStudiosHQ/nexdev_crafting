@@ -61,6 +61,8 @@ nexCrafting.ConfigData = {
 
         oxInventory = {
             imagePath = 'nui://ox_inventory/web/images/',
+            -- File extension of your item images: 'png' or 'webp' (no dot).
+            imageExtension = 'png',
             benchStash = {
                 enabled = false,
                 slots = 10,

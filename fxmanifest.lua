@@ -2,10 +2,10 @@ fx_version 'cerulean'
 game 'gta5'
 lua54 'yes'
 
-name 'nex_crafting'
-author 'NEX.dev (donk, wreckz, 6disr)'
+name 'nexdev_crafting'
+author 'NEX.dev (donk, 6disr)'
 description 'Advanced Crafting System — React/Tailwind UI, multi-framework (ESX/QBox/QBCore)'
-version '1.1.0'
+version '1.0.0'
 
 shared_scripts {
     '@ox_lib/init.lua',

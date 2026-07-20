@@ -68,11 +68,11 @@ elseif not isCustomMode() then
     print('^3[nex-Crafting]^7 ox_inventory not found, using optional fallback')
 end
 
-if GetResourceState('nex_bridge') == 'started' then
-    bridge = exports['nex_bridge']
-    print('^2[nex-Crafting]^7 nex_bridge detected and loaded')
+if GetResourceState('nexdev_bridge') == 'started' then
+    bridge = exports['nexdev_bridge']
+    print('^2[nex-Crafting]^7 nexdev_bridge detected and loaded')
 else
-    print('^3[nex-Crafting]^7 nex_bridge not found (safe fallback mode)')
+    print('^3[nex-Crafting]^7 nexdev_bridge not found (safe fallback mode)')
 end
 
 CreateThread(function()
@@ -563,7 +563,7 @@ function nexCrafting.Inventory.RegisterBenchStash(benchId, benchName)
     local benchStash = oxSettings.benchStash or {}
     if not benchStash.enabled then return end
     if not nexCrafting.Inventory.IsOxInventory() then return end
-    local stashId = 'nex_bench_' .. benchId
+    local stashId = 'nexdev_bench_' .. benchId
     ox_inventory:RegisterStash(stashId, benchName .. ' Storage', benchStash.slots or 10, benchStash.weight or 50000)
     nexCrafting.Debug('Registered stash for bench:', benchId)
 end
@@ -584,7 +584,7 @@ function nexCrafting.Inventory.OpenBenchStash(source, benchId)
     local benchStash = oxSettings.benchStash or {}
     if not benchStash.enabled then return false end
     if not nexCrafting.Inventory.IsOxInventory() then return false end
-    local stashId = 'nex_bench_' .. benchId
+    local stashId = 'nexdev_bench_' .. benchId
     ox_inventory:forceOpenInventory(source, 'stash', stashId)
     return true
 end

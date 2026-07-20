@@ -1,14 +1,14 @@
 import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { FiPlus, FiEdit2, FiTrash2, FiTool, FiX, FiMapPin } from 'react-icons/fi';
+import { FiPlus, FiEdit2, FiTrash2, FiTool, FiMapPin } from 'react-icons/fi';
 import { useApp, useT } from '../../../state/AppContext.jsx';
 import { Button } from '../../ui/Primitives.jsx';
 import { ConfirmDelete } from '../../ui/Alert.jsx';
 import { sendToLua } from '../../../lib/nui';
-import { staggerContainer, fadeUp, rowExit, spring } from '../../../lib/motion.js';
+import { staggerContainer, fadeUp, rowExit } from '../../../lib/motion.js';
 import BenchModal from '../modals/BenchModal.jsx';
 
-export default function BenchesPage({ onClose }) {
+export default function BenchesPage() {
   const { state, update } = useApp();
   const t = useT();
   const [editing, setEditing] = useState(null);
@@ -22,9 +22,9 @@ export default function BenchesPage({ onClose }) {
 
   return (
     <>
-      <div className="px-7 py-5 flex items-center justify-between border-b border-white/10">
+      <div className="px-7 py-5 flex items-center justify-between border-b border-[#2c2e33]">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-ox bg-white/[0.06] border border-white/10 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-ox bg-[#25262b] border border-[#373a40] flex items-center justify-center">
             <FiTool className="w-5 h-5 text-white" />
           </div>
           <div>
@@ -34,18 +34,7 @@ export default function BenchesPage({ onClose }) {
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-2.5">
-          <Button variant="primary" icon={FiPlus} onClick={() => setEditing('new')}>{t('create', 'Create Bench')}</Button>
-          <motion.button
-            whileHover={{ rotate: 90 }}
-            whileTap={{ scale: 0.9 }}
-            transition={spring}
-            onClick={onClose}
-            className="w-9 h-9 rounded-ox border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] hover:border-white/20 flex items-center justify-center text-zinc-300 hover:text-white transition-colors"
-          >
-            <FiX className="w-4 h-4" />
-          </motion.button>
-        </div>
+        <Button variant="primary" icon={FiPlus} onClick={() => setEditing('new')}>{t('create', 'Create Bench')}</Button>
       </div>
 
       <div className="flex-1 overflow-y-auto px-7 py-6 scrollbar-hide">
@@ -56,7 +45,7 @@ export default function BenchesPage({ onClose }) {
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="text-center py-20"
           >
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full border border-white/10 bg-white/[0.03] flex items-center justify-center ox-float">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full border border-[#373a40] bg-[#25262b] flex items-center justify-center ox-float">
               <FiTool className="w-7 h-7 text-zinc-600" />
             </div>
             <div className="text-[14px] text-zinc-400 font-medium">{t('noBenchesYet', 'No benches created yet')}</div>
@@ -75,10 +64,10 @@ export default function BenchesPage({ onClose }) {
                     variants={fadeUp}
                     exit={rowExit}
                     whileHover={{ y: -2 }}
-                    className="ox-card ox-card-hover px-4 py-3.5 flex items-center justify-between hover:border-white/20"
+                    className="ox-card ox-card-hover px-4 py-3.5 flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-11 h-11 rounded-ox bg-white/[0.08] border border-white/10 flex items-center justify-center shrink-0">
+                      <div className="w-11 h-11 rounded-ox bg-[#2c2e33] border border-[#373a40] flex items-center justify-center shrink-0">
                         <FiTool className="w-5 h-5 text-white" />
                       </div>
                       <div className="min-w-0">

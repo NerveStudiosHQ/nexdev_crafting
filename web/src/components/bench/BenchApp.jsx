@@ -8,6 +8,7 @@ import {
 import { useApp, useT } from '../../state/AppContext.jsx';
 import { sendToLua, getItemImagePath } from '../../lib/nui';
 import { staggerContainer, fadeUp, spring } from '../../lib/motion.js';
+import { Card } from '../ui/Primitives.jsx';
 import CraftingOverlay from './CraftingOverlay.jsx';
 
 // How many of `recipe` the player can make from what they're carrying, capped
@@ -69,7 +70,9 @@ export default function BenchApp() {
     return recipes.filter((r) => (r.label || r.name || '').toLowerCase().includes(q));
   }, [recipes, search]);
 
-  const hiding = !!state.crafting;
+  // The bench steps aside while crafting or while a recipe detail is open on
+  // top of it — only the topmost layer stays visible.
+  const hiding = !!state.crafting || !!selected;
 
   const openRecipe = (recipe, recipeIndex) => setSelected({ recipe, recipeIndex });
 
@@ -98,9 +101,9 @@ export default function BenchApp() {
       className="ox-panel relative w-[1100px] h-[700px] flex flex-col overflow-hidden shadow-panel"
     >
       {/* Header */}
-        <header className="relative px-7 py-5 flex items-center justify-between border-b border-white/10">
+        <header className="relative px-7 py-5 flex items-center justify-between border-b border-[#2c2e33] bg-[#141517] rounded-t-[12px]">
           <div className="flex items-center gap-3.5">
-            <div className="w-12 h-12 rounded-ox bg-white border border-white flex items-center justify-center shadow-[0_8px_26px_-6px_rgb(var(--ox-accent-rgb)/0.6)]">
+            <div className="w-12 h-12 rounded-ox bg-white border border-white flex items-center justify-center">
               <FiTool className="w-5 h-5 text-accent-fg" />
             </div>
             <div>
@@ -111,7 +114,7 @@ export default function BenchApp() {
                 {t('craftingTitle', 'Crafting Station')}
               </p>
             </div>
-            <div className="ml-3 flex items-center gap-2 px-3 py-1.5 rounded-ox border border-white/15 bg-white/[0.06]">
+            <div className="ml-3 flex items-center gap-2 px-3 py-1.5 rounded-ox border border-[#373a40] bg-[#25262b]">
               <FiAward className="w-3.5 h-3.5 text-white" />
               <span className="text-[13px] font-semibold text-white tabular-nums">Level {playerLevel}</span>
             </div>
@@ -121,14 +124,14 @@ export default function BenchApp() {
             whileTap={{ scale: 0.9 }}
             transition={spring}
             onClick={closeBench}
-            className="w-9 h-9 rounded-ox border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] hover:border-white/20 flex items-center justify-center text-zinc-300 hover:text-white transition-colors"
+            className="w-9 h-9 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white transition-colors"
           >
             <FiX className="w-4 h-4" />
           </motion.button>
         </header>
 
         {/* Search */}
-        <div className="px-7 py-4 border-b border-white/10">
+        <div className="px-7 py-4 border-b border-[#2c2e33]">
           <div className="relative">
             <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
             <input
@@ -143,7 +146,7 @@ export default function BenchApp() {
 
         {/* Recipes */}
         <div className="flex-1 overflow-y-auto px-7 py-5 scrollbar-hide">
-          <div className="flex items-end justify-between mb-4">
+          <div className="flex items-end justify-between pb-4 mb-5 border-b border-[#2c2e33]">
             <div>
               <h2 className="text-[17px] font-semibold text-white">{t('availableRecipes', 'Available Recipes')}</h2>
               <p className="text-[13px] text-zinc-400 mt-1">{t('selectItemToCraft', 'Select an item to view details and craft')}</p>
@@ -153,7 +156,7 @@ export default function BenchApp() {
 
           {filtered.length === 0 ? (
             <div className="flex flex-col items-center justify-center h-72 text-center">
-              <div className="w-16 h-16 rounded-full border border-white/10 bg-white/[0.03] flex items-center justify-center mb-4">
+              <div className="w-16 h-16 rounded-full border border-[#373a40] bg-[#25262b] flex items-center justify-center mb-4">
                 <FiBox className="w-7 h-7 text-zinc-600" />
               </div>
               <p className="text-[14px] text-zinc-400 font-medium">{t('noRecipes', 'No recipes available')}</p>
@@ -186,8 +189,9 @@ export default function BenchApp() {
           )}
         </div>
 
-        {/* Expanded recipe detail — overlays the panel, fades out with it while crafting */}
-        <AnimatePresence>
+        {/* Expanded recipe detail — floats free of the bench, which hides behind it */}
+        {createPortal(
+          <AnimatePresence>
           {selected && (
             <RecipeDetail
               key={selected.recipeIndex}
@@ -206,7 +210,9 @@ export default function BenchApp() {
               t={t}
             />
           )}
-        </AnimatePresence>
+          </AnimatePresence>,
+          document.body
+        )}
 
         {createPortal(
           <AnimatePresence>
@@ -233,9 +239,9 @@ function RecipeCard({ recipe, playerLevel, inventory, imagePath, imageExtension,
       whileTap={{ scale: 0.98 }}
       transition={spring}
       onClick={onOpen}
-      className="ox-card p-3.5 text-left ox-card-hover cursor-pointer hover:border-white/25 hover:bg-white/[0.03]"
+      className="ox-card p-3.5 text-left ox-card-hover cursor-pointer"
     >
-      <div className="relative w-full h-[100px] bg-black/40 rounded-ox flex items-center justify-center border border-white/10 overflow-hidden mb-3">
+      <div className="relative w-full h-[100px] bg-[#141517] rounded-ox flex items-center justify-center border border-[#2c2e33] overflow-hidden mb-3">
         <img
           src={getItemImagePath(resultItem, imagePath, imageExtension)}
           alt={resultItem}
@@ -264,13 +270,13 @@ function RecipeCard({ recipe, playerLevel, inventory, imagePath, imageExtension,
           <p className="text-[12px] text-zinc-400 mt-1 tabular-nums">Level {requiredLevel}</p>
         </div>
         {(recipe.xpReward || 0) > 0 && (
-          <div className="flex items-center gap-1 text-[12px] font-mono font-semibold text-white shrink-0 tabular-nums bg-white/10 px-2 py-1 rounded-ox-sm">
+          <div className="flex items-center gap-1 text-[12px] font-mono font-semibold text-white shrink-0 tabular-nums bg-[#2c2e33] px-2 py-1 rounded-ox-sm">
             <FiZap className="w-3 h-3" />
             {recipe.xpReward}
           </div>
         )}
       </div>
-      <div className="pt-2.5 border-t border-white/[0.08]">
+      <div className="pt-2.5 border-t border-[#2c2e33]">
         <div className="text-[12px] text-zinc-500 mb-2">Materials</div>
         <div className="flex flex-wrap items-center gap-2">
           {ingredients.slice(0, 4).map((ing, i) => {
@@ -325,7 +331,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.18, ease: 'easeOut' }}
-      className="absolute inset-0 z-[60] bg-black/75 flex items-center justify-center px-8"
+      className="fixed inset-0 z-[60] bg-black/75 flex items-center justify-center px-8"
       onMouseDown={(e) => e.target === e.currentTarget && onClose()}
     >
       <motion.div
@@ -336,18 +342,18 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
         className="ox-panel relative w-[560px] max-h-[88%] flex flex-col overflow-hidden shadow-panel"
       >
         {/* Header */}
-        <div className="relative px-6 pt-5 pb-4 flex items-start gap-4 border-b border-white/10">
+        <div className="relative px-6 pt-5 pb-4 flex items-start gap-4 border-b border-[#2c2e33]">
           <motion.button
             whileHover={{ x: -2 }}
             whileTap={{ scale: 0.9 }}
             transition={spring}
             onClick={onClose}
-            className="w-9 h-9 rounded-ox border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] hover:border-white/20 flex items-center justify-center text-zinc-300 hover:text-white transition-colors shrink-0"
+            className="w-9 h-9 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white transition-colors shrink-0"
             title={t('close', 'Close')}
           >
             <FiArrowLeft className="w-4 h-4" />
           </motion.button>
-          <div className="relative w-16 h-16 bg-black/40 rounded-ox flex items-center justify-center border border-white/10 overflow-hidden shrink-0">
+          <div className="relative w-16 h-16 bg-[#141517] rounded-ox flex items-center justify-center border border-[#2c2e33] overflow-hidden shrink-0">
             <img
               src={getItemImagePath(resultItem, imagePath, imageExtension)}
               alt={resultItem}
@@ -362,7 +368,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
             <h3 className="text-[18px] font-bold text-white leading-tight truncate">{recipe.label || labelFor(recipe.name)}</h3>
             <div className="flex items-center gap-2 mt-2">
               <span className={`text-[12px] font-semibold tabular-nums px-2 py-1 rounded-ox-sm border ${
-                locked ? 'text-red-300 border-red-500/30 bg-red-500/10' : 'text-white border-white/15 bg-white/[0.06]'
+                locked ? 'text-red-300 border-red-500/30 bg-red-500/10' : 'text-white border-[#373a40] bg-[#25262b]'
               }`}>
                 {locked && <FiLock className="inline w-3 h-3 mr-1 -mt-0.5" />}
                 {t('level', 'Level')} {requiredLevel}
@@ -378,7 +384,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
                 </span>
               )}
               {(recipe.xpReward || 0) > 0 && (
-                <span className="flex items-center gap-1 text-[12px] font-mono font-semibold text-white tabular-nums bg-white/10 px-2 py-1 rounded-ox-sm">
+                <span className="flex items-center gap-1 text-[12px] font-mono font-semibold text-white tabular-nums bg-[#2c2e33] px-2 py-1 rounded-ox-sm">
                   <FiZap className="w-3 h-3" />
                   {recipe.xpReward} {t('xp', 'XP')}
                 </span>
@@ -390,32 +396,27 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
         {/* Body */}
         <div className="relative px-6 py-5 space-y-5 overflow-y-auto scrollbar-hide">
           {recipe.description ? (
-            <p className="text-[13px] leading-relaxed text-zinc-300">{recipe.description}</p>
+            <div className="ox-card px-3.5 py-3 text-[13px] leading-relaxed text-zinc-300">{recipe.description}</div>
           ) : null}
 
           {/* Materials */}
           <div>
-            <div className="flex items-center justify-between mb-2.5">
-              <div className="text-[12px] font-semibold text-zinc-400 uppercase tracking-wide">{t('ingredients', 'Materials')}</div>
+            <div className="flex items-center justify-between px-1 mb-2">
+              <div className="text-[11px] font-semibold text-[#909296] uppercase tracking-wider">{t('ingredients', 'Materials')}</div>
               <div className="text-[12px] text-zinc-500 tabular-nums">{ingredients.length} {t('total', 'total')}</div>
             </div>
-            {ingredients.length === 0 ? (
-              <div className="text-[13px] text-zinc-500 py-2">{t('noMaterialsRequired', 'No materials required')}</div>
-            ) : (
-              <div className="space-y-1.5">
-                {ingredients.map((ing, i) => {
+            <Card>
+              {ingredients.length === 0 ? (
+                <div className="text-[13px] text-zinc-500 py-3 text-center">{t('noMaterialsRequired', 'No materials required')}</div>
+              ) : (
+                ingredients.map((ing, i) => {
                   const per = ing.amount || 1;
                   const need = per * qty;
                   const have = (inventory && inventory[ing.item]) || 0;
                   const enough = have >= need;
                   return (
-                    <div
-                      key={i}
-                      className={`flex items-center gap-3 rounded-ox border px-3 py-2 ${
-                        enough ? 'border-white/[0.08] bg-white/[0.02]' : 'border-red-500/25 bg-red-500/[0.06]'
-                      }`}
-                    >
-                      <div className="w-8 h-8 rounded-ox-sm bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+                    <div key={i} className="flex items-center gap-3 py-2.5">
+                      <div className="w-8 h-8 rounded-ox-sm bg-[#141517] border border-[#2c2e33] flex items-center justify-center overflow-hidden shrink-0">
                         <img
                           src={getItemImagePath(ing.item, imagePath, imageExtension)}
                           alt={ing.item}
@@ -438,17 +439,17 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
                       </div>
                     </div>
                   );
-                })}
-              </div>
-            )}
+                })
+              )}
+            </Card>
           </div>
         </div>
 
         {/* Footer — blueprint learn panel OR quantity selector + craft */}
         {blueprintLocked ? (
-          <div className="relative border-t border-white/10 bg-white/[0.02] px-6 py-4 space-y-3">
+          <div className="relative border-t border-[#2c2e33] bg-[#141517] rounded-b-[12px] px-6 py-4 space-y-3">
             <div className="flex items-start gap-3 rounded-ox border border-amber-500/25 bg-amber-500/[0.06] px-3 py-2.5">
-              <div className="w-8 h-8 rounded-ox-sm bg-black/40 border border-white/10 flex items-center justify-center overflow-hidden shrink-0">
+              <div className="w-8 h-8 rounded-ox-sm bg-[#141517] border border-[#2c2e33] flex items-center justify-center overflow-hidden shrink-0">
                 <img
                   src={getItemImagePath(recipe.blueprintItem, imagePath, imageExtension)}
                   alt={recipe.blueprintItem}
@@ -474,10 +475,10 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
               transition={spring}
               disabled={!hasBlueprintItem}
               onClick={() => hasBlueprintItem && onLearn(recipeIndex)}
-              className={`w-full h-10 rounded-ox flex items-center justify-center gap-2 text-[14px] font-bold transition-colors ${
+              className={`w-full h-10 rounded-ox flex items-center justify-center gap-2 text-[14px] font-bold transition-all ${
                 hasBlueprintItem
-                  ? 'bg-white text-accent-fg hover:opacity-90 shadow-[0_8px_26px_-6px_rgb(var(--ox-accent-rgb)/0.6)]'
-                  : 'bg-white/[0.06] text-zinc-500 border border-white/10 cursor-not-allowed'
+                  ? 'bg-white text-accent-fg hover:brightness-[0.85]'
+                  : 'bg-[#25262b] text-zinc-500 border border-[#373a40] cursor-not-allowed'
               }`}
             >
               <FiBookOpen className="w-4 h-4" />
@@ -485,7 +486,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
             </motion.button>
           </div>
         ) : (
-        <div className="relative border-t border-white/10 bg-white/[0.02] px-6 py-4">
+        <div className="relative border-t border-[#2c2e33] bg-[#141517] rounded-b-[12px] px-6 py-4">
           <div className="flex items-center justify-between mb-3">
             <div className="text-[12px] text-zinc-400">
               {locked ? (
@@ -507,7 +508,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-1.5">
               <StepBtn icon={FiMinus} disabled={!canCraft || qty <= 1} onClick={() => setQty((q) => clamp(q - 1))} />
-              <div className="w-16 h-10 rounded-ox border border-white/12 bg-black/30 flex items-center justify-center text-[18px] font-mono font-bold text-white tabular-nums">
+              <div className="w-16 h-10 rounded-ox border border-[#373a40] bg-[#25262b] flex items-center justify-center text-[18px] font-mono font-bold text-white tabular-nums">
                 {maxCraftable >= 1 ? qty : 0}
               </div>
               <StepBtn icon={FiPlus} disabled={!canCraft || qty >= maxCraftable} onClick={() => setQty((q) => clamp(q + 1))} />
@@ -516,7 +517,7 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
               type="button"
               disabled={!canCraft || qty >= maxCraftable}
               onClick={() => setQty(maxCraftable)}
-              className="h-10 px-3 rounded-ox border border-white/12 bg-white/[0.04] text-[12px] font-semibold text-zinc-200 hover:bg-white/[0.1] hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed tabular-nums"
+              className="h-10 px-3 rounded-ox border border-[#373a40] bg-[#25262b] text-[12px] font-semibold text-zinc-200 hover:bg-[#2c2e33] hover:text-white transition-colors disabled:opacity-40 disabled:cursor-not-allowed tabular-nums"
             >
               {t('max', 'Max')}
             </button>
@@ -528,10 +529,10 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
               transition={spring}
               disabled={!canCraft}
               onClick={() => canCraft && onCraft(recipeIndex, qty)}
-              className={`flex-1 h-10 rounded-ox flex items-center justify-center gap-2 text-[14px] font-bold transition-colors ${
+              className={`flex-1 h-10 rounded-ox flex items-center justify-center gap-2 text-[14px] font-bold transition-all ${
                 canCraft
-                  ? 'bg-white text-accent-fg hover:opacity-90 shadow-[0_8px_26px_-6px_rgb(var(--ox-accent-rgb)/0.6)]'
-                  : 'bg-white/[0.06] text-zinc-500 border border-white/10 cursor-not-allowed'
+                  ? 'bg-white text-accent-fg hover:brightness-[0.85]'
+                  : 'bg-[#25262b] text-zinc-500 border border-[#373a40] cursor-not-allowed'
               }`}
             >
               <FiPackage className="w-4 h-4" />
@@ -551,7 +552,7 @@ function StepBtn({ icon: Icon, disabled, onClick }) {
       type="button"
       disabled={disabled}
       onClick={onClick}
-      className="w-9 h-10 rounded-ox border border-white/12 bg-white/[0.04] flex items-center justify-center text-zinc-200 hover:bg-white/[0.1] hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+      className="w-9 h-10 rounded-ox border border-[#373a40] bg-[#25262b] flex items-center justify-center text-zinc-200 hover:bg-[#2c2e33] hover:text-white transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
     >
       <Icon className="w-4 h-4" />
     </button>

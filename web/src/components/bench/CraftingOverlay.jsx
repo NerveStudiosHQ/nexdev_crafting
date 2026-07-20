@@ -30,7 +30,7 @@ export default function CraftingOverlay() {
       exit={{ opacity: 0 }}
       transition={{ duration: 0.2 }}
       className="fixed inset-0 z-[200] flex items-end justify-center pointer-events-auto"
-      style={{ paddingBottom: '8vh' }}
+      style={{ paddingBottom: 'calc(8vh / var(--ui-scale))' }}
     >
       <motion.div
         initial={{ opacity: 0, y: 30, scale: 0.95 }}
@@ -42,7 +42,7 @@ export default function CraftingOverlay() {
         <div className="relative px-6 pt-5 pb-4">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-10 h-10 rounded-ox border border-white/15 bg-white/[0.06]">
+              <div className="flex items-center justify-center w-10 h-10 rounded-ox border border-[#373a40] bg-[#25262b]">
                 <FiSettings className="w-5 h-5 text-white animate-spin" style={{ animationDuration: '2.5s' }} />
               </div>
               <div>
@@ -60,16 +60,16 @@ export default function CraftingOverlay() {
             </motion.span>
           </div>
 
-          <div className="h-[8px] rounded-full bg-white/[0.08] overflow-hidden">
+          <div className="h-[8px] rounded-full bg-[#373a40] overflow-hidden">
             <motion.div
-              className="h-full rounded-full bg-white ox-sheen shadow-[0_0_14px_rgb(var(--ox-accent-rgb)/0.55)]"
+              className="h-full rounded-full bg-white ox-sheen"
               initial={{ width: 0 }}
               animate={{ width: `${percent}%` }}
               transition={{ duration: 0.15, ease: 'linear' }}
             />
           </div>
 
-          <div className="flex items-center justify-between mt-3">
+          <div className="flex items-center justify-between mt-3.5 pt-3 border-t border-[#2c2e33]">
             <div className="flex items-center gap-2">
               <FiClock className="w-3.5 h-3.5 text-zinc-400" />
               <span className="text-[13px] text-zinc-300 tabular-nums">{remaining}s remaining</span>
@@ -81,8 +81,8 @@ export default function CraftingOverlay() {
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-2 py-3 border-t border-white/10 bg-white/[0.02]">
-          <span className="inline-flex items-center justify-center w-[20px] h-[20px] rounded-[5px] border border-white/20 text-[11px] font-bold text-white">X</span>
+        <div className="flex items-center justify-center gap-2 py-3 border-t border-[#2c2e33] bg-[#141517] rounded-b-[12px]">
+          <span className="inline-flex items-center justify-center w-[20px] h-[20px] rounded-[5px] border border-[#5c5f66] bg-[#25262b] text-[11px] font-bold text-white">X</span>
           <span className="text-[13px] text-zinc-300">Press to cancel</span>
         </div>
       </motion.div>

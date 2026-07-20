@@ -21,7 +21,7 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
 
   return (
     <Modal open={open} onClose={onClose} width={720} zIndex={110}>
-      <div className="px-5 pt-5 pb-3 flex items-center justify-between">
+      <div className="px-5 py-4 flex items-center justify-between border-b border-[#2c2e33] bg-[#141517] rounded-t-[12px] shrink-0">
         <div className="flex items-center gap-3">
           <div className="w-11 h-11 rounded-ox bg-white border border-white flex items-center justify-center">
             <FiPackage className="w-5 h-5 text-accent-fg" />
@@ -36,13 +36,13 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
           whileTap={{ scale: 0.9 }}
           transition={spring}
           onClick={onClose}
-          className="w-9 h-9 rounded-ox border border-white/10 bg-white/[0.04] hover:bg-white/[0.1] hover:border-white/20 flex items-center justify-center text-zinc-300 hover:text-white"
+          className="w-9 h-9 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white"
         >
           <FiX className="w-4 h-4" />
         </motion.button>
       </div>
 
-      <div className="px-5 pb-3">
+      <div className="px-5 pt-4 pb-3">
         <div className="relative">
           <FiSearch className="absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400" />
           <input
@@ -76,18 +76,18 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
                 whileTap={{ scale: 0.97 }}
                 transition={spring}
                 onClick={() => onSelect && onSelect(item)}
-                className="ox-card ox-card-hover p-3 text-left hover:border-white/25 hover:bg-white/[0.03]"
+                className="ox-card ox-card-hover p-3 text-left"
               >
-                <div className="h-16 flex items-center justify-center mb-2.5">
+                <div className="h-16 flex items-center justify-center mb-2.5 rounded-ox bg-[#141517] border border-[#2c2e33]">
                   <img
                     src={getItemImagePath(item.name, state.itemImagePath, state.itemImageExtension)}
                     alt={item.name}
-                    className="max-h-14 max-w-14 object-contain"
+                    className="max-h-12 max-w-12 object-contain"
                     onError={(e) => { e.currentTarget.style.opacity = '0.2'; }}
                   />
                 </div>
                 <div className="text-[13px] font-bold text-white truncate">{item.label || item.name}</div>
-                <div className="text-[11px] text-zinc-400 truncate font-mono mt-0.5">{item.name}</div>
+                <div className="text-[11px] text-zinc-400 truncate font-mono mt-0.5 pt-1.5 border-t border-[#2c2e33]">{item.name}</div>
               </motion.button>
             ))}
           </motion.div>

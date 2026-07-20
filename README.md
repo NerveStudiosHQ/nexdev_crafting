@@ -1,4 +1,4 @@
-# nex_crafting
+# nexdev_crafting
 
 Multi-framework crafting system for FiveM.
 - **UI:** React + Tailwind (prebuilt, drop-in)
@@ -7,7 +7,7 @@ Multi-framework crafting system for FiveM.
 
 ## Installation (drag-and-drop)
 
-1. Drop the `nex_crafting` folder into your resources.
+1. Drop the `nexdev_crafting` folder into your resources.
 2. Import `sql/install.sql` into your database.
 3. (Optional) Edit `settings/general.lua` for your preferences,
    and `settings/discord.lua` if you want Discord-role-gated benches.
@@ -16,7 +16,7 @@ Multi-framework crafting system for FiveM.
    ensure ox_lib
    ensure oxmysql
    ensure ox_inventory
-   ensure nex_crafting
+   ensure nexdev_crafting
    ```
 5. In-game: `/craftpanel` (alias: `/crp`) to open the creator panel.
    Requires admin (`nex.crafting.creator` ACE or framework group
@@ -70,7 +70,7 @@ consumed on learn:
 - Crafting is enforced server-side: a player who hasn't learned the recipe can't
   craft it even with a tampered UI.
 
-Learned recipes are stored in `nex_crafting_player_blueprints` (keyed by the
+Learned recipes are stored in `nexdev_crafting_player_blueprints` (keyed by the
 recipe's item name). The schema auto-installs and self-heals on resource start —
 **no manual SQL needed** when upgrading; just restart the resource.
 
@@ -81,7 +81,7 @@ item in `ox_inventory/data/items.lua`:
 ```lua
 ['blueprint_pistol'] = {
     label = 'Pistol Blueprint', weight = 100, stack = true, consume = 1,
-    server = { export = 'nex_crafting.UseBlueprintItem' },
+    server = { export = 'nexdev_crafting.UseBlueprintItem' },
 }
 ```
 
@@ -98,12 +98,12 @@ actually taught the player something new.
 
 ## Exports (server)
 
-- `exports.nex_crafting:GetBenches()` → array of benches
-- `exports.nex_crafting:GetRecipeGroups()` → array of recipe groups
-- `exports.nex_crafting:GetBench(id)` → bench or nil
-- `exports.nex_crafting:HasBenchAccess(source, benchId)` → boolean
-- `exports.nex_crafting:CraftForPlayer(source, benchId, recipeIndex, skillPassed?)`
-- `exports.nex_crafting:HasLearnedRecipe(source, recipeName)` → boolean
-- `exports.nex_crafting:GetLearnedRecipes(source)` → array of recipe names
-- `exports.nex_crafting:LearnBlueprintItem(source, blueprintItem)` → number learned
-- `exports.nex_crafting:UseBlueprintItem(...)` — ox_inventory usable-item hook
+- `exports.nexdev_crafting:GetBenches()` → array of benches
+- `exports.nexdev_crafting:GetRecipeGroups()` → array of recipe groups
+- `exports.nexdev_crafting:GetBench(id)` → bench or nil
+- `exports.nexdev_crafting:HasBenchAccess(source, benchId)` → boolean
+- `exports.nexdev_crafting:CraftForPlayer(source, benchId, recipeIndex, skillPassed?)`
+- `exports.nexdev_crafting:HasLearnedRecipe(source, recipeName)` → boolean
+- `exports.nexdev_crafting:GetLearnedRecipes(source)` → array of recipe names
+- `exports.nexdev_crafting:LearnBlueprintItem(source, blueprintItem)` → number learned
+- `exports.nexdev_crafting:UseBlueprintItem(...)` — ox_inventory usable-item hook

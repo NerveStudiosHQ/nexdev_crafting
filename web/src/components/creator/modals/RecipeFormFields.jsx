@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { FiPlus, FiX, FiSearch } from 'react-icons/fi';
-import { Input } from '../../ui/Primitives.jsx';
+import { Card, Row, SectionHeader, Toggle } from '../../ui/Primitives.jsx';
 import ItemBrowser from './ItemBrowser.jsx';
 
 export function emptyRecipe() {
@@ -17,6 +17,19 @@ export function emptyRecipe() {
     blueprintItem: '',
     consumeBlueprint: true,
   };
+}
+
+// Square helper button that sits next to an input and opens the item browser.
+function BrowseButton({ onClick }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className="w-9 h-9 rounded-ox border border-[#373a40] bg-[#2c2e33] hover:bg-[#373a40] flex items-center justify-center text-zinc-300 hover:text-white shrink-0 transition-colors"
+    >
+      <FiSearch className="w-3.5 h-3.5" />
+    </button>
+  );
 }
 
 export default function RecipeFormFields({ recipe, onChange }) {
@@ -55,67 +68,71 @@ export default function RecipeFormFields({ recipe, onChange }) {
     setBrowser(null);
   };
 
+  const ingredients = recipe.ingredients || [];
+
   return (
-    <div className="space-y-4">
-      <div className="grid grid-cols-2 gap-3">
-        <div>
-          <label className="ox-label">Recipe Name (Item)</label>
-          <div className="flex gap-1.5">
+    <div className="space-y-5">
+      {/* ─── Item ─── */}
+      <div>
+        <SectionHeader>Item</SectionHeader>
+        <Card>
+          <Row label="Recipe Name" hint="Internal item name">
+            <div className="flex items-center gap-1.5">
+              <input
+                className="ox-input w-[190px]"
+                placeholder="e.g., lockpick"
+                value={recipe.name || ''}
+                onChange={(e) => update({ name: e.target.value })}
+              />
+              <BrowseButton onClick={() => browseTo('name')} />
+            </div>
+          </Row>
+          <Row label="Display Label" hint="Name shown to players">
             <input
-              className="ox-input"
-              placeholder="e.g., lockpick"
-              value={recipe.name || ''}
-              onChange={(e) => update({ name: e.target.value })}
+              className="ox-input w-[232px]"
+              placeholder="e.g., Lockpick"
+              value={recipe.label || ''}
+              onChange={(e) => update({ label: e.target.value })}
             />
-            <button
-              type="button"
-              onClick={() => browseTo('name')}
-              className="w-9 h-9 rounded-ox-sm border border-ox-border bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center text-ox-subtle hover:text-ox-bright shrink-0"
-            >
-              <FiSearch className="w-3.5 h-3.5" />
-            </button>
+          </Row>
+          <div className="py-3">
+            <div className="text-[14px] font-medium text-[#c1c2c5] mb-2">Description</div>
+            <textarea
+              className="ox-input h-[68px] py-2 resize-none leading-snug"
+              placeholder="Shown in the expanded crafting view (optional)"
+              maxLength={255}
+              value={recipe.description || ''}
+              onChange={(e) => update({ description: e.target.value })}
+            />
           </div>
-        </div>
-        <Input label="Display Label" placeholder="e.g., Lockpick" value={recipe.label || ''} onChange={(e) => update({ label: e.target.value })} />
+        </Card>
       </div>
 
+      {/* ─── Ingredients ─── */}
       <div>
-        <label className="ox-label">Description</label>
-        <textarea
-          className="ox-input resize-none h-[68px] leading-snug"
-          placeholder="Shown in the expanded crafting view (optional)"
-          maxLength={255}
-          value={recipe.description || ''}
-          onChange={(e) => update({ description: e.target.value })}
-        />
-      </div>
-
-      <div>
-        <div className="flex items-center justify-between mb-2">
-          <label className="ox-label !mb-0">Ingredients</label>
-          <button type="button" onClick={addIngredient} className="ox-btn">
-            <FiPlus className="w-3 h-3" /> Add
-          </button>
-        </div>
-        <div className="space-y-1.5">
-          {(recipe.ingredients || []).length === 0 && (
-            <div className="text-center py-4 text-[11px] text-ox-muted">No ingredients added yet</div>
+        <SectionHeader
+          right={
+            <button type="button" onClick={addIngredient} className="ox-btn h-8 px-3 text-[12px]">
+              <FiPlus className="w-3 h-3" /> Add
+            </button>
+          }
+        >
+          Ingredients ({ingredients.length})
+        </SectionHeader>
+        <Card>
+          {ingredients.length === 0 && (
+            <div className="py-4 text-center text-[12px] text-[#909296]">No ingredients added yet</div>
           )}
-          {(recipe.ingredients || []).map((ing, i) => (
-            <div key={i} className="ox-card p-2 flex items-center gap-2">
+          {ingredients.map((ing, i) => (
+            <div key={i} className="flex items-center gap-2 py-2.5">
+              <span className="w-5 text-[12px] text-[#5c5f66] font-mono tabular-nums shrink-0">{i + 1}.</span>
               <input
                 placeholder="Item name"
                 value={ing.item || ''}
                 onChange={(e) => updateIngredient(i, { item: e.target.value })}
-                className="ox-input"
+                className="ox-input flex-1"
               />
-              <button
-                type="button"
-                onClick={() => browseTo('ingredient', i)}
-                className="w-8 h-8 rounded-ox-sm border border-ox-border bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center text-ox-subtle hover:text-ox-bright shrink-0"
-              >
-                <FiSearch className="w-3 h-3" />
-              </button>
+              <BrowseButton onClick={() => browseTo('ingredient', i)} />
               <input
                 type="number" min={1}
                 value={ing.amount || 1}
@@ -125,116 +142,109 @@ export default function RecipeFormFields({ recipe, onChange }) {
               <button
                 type="button"
                 onClick={() => removeIngredient(i)}
-                className="w-8 h-8 rounded-ox-sm bg-red-500/10 border border-red-500/25 text-red-400 hover:text-red-300 hover:bg-red-500/20 flex items-center justify-center shrink-0"
+                className="w-9 h-9 rounded-ox bg-[#2b1d1f] border border-[#4a2a2d] text-red-400 hover:text-red-300 hover:bg-[#3a2528] flex items-center justify-center shrink-0 transition-colors"
               >
                 <FiX className="w-3.5 h-3.5" />
               </button>
             </div>
           ))}
-        </div>
+        </Card>
       </div>
 
+      {/* ─── Result ─── */}
       <div>
-        <label className="ox-label">Result Item</label>
-        <div className="grid grid-cols-[1fr_100px] gap-2">
-          <div className="flex gap-1.5">
-            <input
-              placeholder="Item name"
-              value={recipe.result?.item || ''}
-              onChange={(e) => updateResult({ item: e.target.value })}
-              className="ox-input"
-            />
-            <button
-              type="button"
-              onClick={() => browseTo('result')}
-              className="w-9 h-9 rounded-ox-sm border border-ox-border bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center text-ox-subtle hover:text-ox-bright shrink-0"
-            >
-              <FiSearch className="w-3.5 h-3.5" />
-            </button>
-          </div>
-          <input
-            type="number" min={1}
-            value={recipe.result?.amount || 1}
-            onChange={(e) => updateResult({ amount: parseInt(e.target.value) || 1 })}
-            className="ox-input text-center tabular-nums"
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Input label="Craft Time (ms)" type="number" min={1000}
-          value={recipe.craftTime || 5000}
-          onChange={(e) => update({ craftTime: parseInt(e.target.value) || 5000 })} className="tabular-nums" />
-        <Input label="Required Level" type="number" min={1}
-          value={recipe.requiredLevel || 1}
-          onChange={(e) => update({ requiredLevel: parseInt(e.target.value) || 1 })} className="tabular-nums" />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <Input label="XP Reward" type="number" min={0}
-          value={recipe.xpReward || 10}
-          onChange={(e) => update({ xpReward: parseInt(e.target.value) || 0 })} className="tabular-nums" />
-        <Input label="Fail Chance (%)" type="number" min={0} max={100}
-          value={recipe.failChance || 10}
-          onChange={(e) => update({ failChance: parseInt(e.target.value) || 0 })} className="tabular-nums" />
-      </div>
-
-      <label className="flex items-center gap-2.5 cursor-pointer">
-        <input
-          type="checkbox"
-          className="ox-check"
-          checked={recipe.skillCheck !== false}
-          onChange={(e) => update({ skillCheck: e.target.checked })}
-        />
-        <span className="text-[13px] text-ox-text">Require Skill Check</span>
-      </label>
-
-      {/* Blueprint — gate this recipe behind a learnable item */}
-      <div className="rounded-ox border border-ox-border bg-white/[0.02] p-3 space-y-3">
-        <label className="flex items-center gap-2.5 cursor-pointer">
-          <input
-            type="checkbox"
-            className="ox-check"
-            checked={!!recipe.requiresBlueprint}
-            onChange={(e) => update({ requiresBlueprint: e.target.checked })}
-          />
-          <span className="text-[13px] text-ox-text font-semibold">Require Blueprint</span>
-        </label>
-        <p className="text-[11px] text-ox-muted -mt-1.5 ml-[26px]">
-          Players must learn this recipe with a blueprint item before they can craft it.
-        </p>
-
-        {recipe.requiresBlueprint && (
-          <div className="space-y-3 pt-1">
-            <div>
-              <label className="ox-label">Blueprint Item</label>
-              <div className="flex gap-1.5">
-                <input
-                  className="ox-input"
-                  placeholder="e.g., blueprint_lockpick"
-                  value={recipe.blueprintItem || ''}
-                  onChange={(e) => update({ blueprintItem: e.target.value })}
-                />
-                <button
-                  type="button"
-                  onClick={() => browseTo('blueprint')}
-                  className="w-9 h-9 rounded-ox-sm border border-ox-border bg-white/[0.04] hover:bg-white/[0.08] flex items-center justify-center text-ox-subtle hover:text-ox-bright shrink-0"
-                >
-                  <FiSearch className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            </div>
-            <label className="flex items-center gap-2.5 cursor-pointer">
+        <SectionHeader>Result</SectionHeader>
+        <Card>
+          <Row label="Result Item" hint="Item given on success">
+            <div className="flex items-center gap-1.5">
               <input
-                type="checkbox"
-                className="ox-check"
-                checked={recipe.consumeBlueprint !== false}
-                onChange={(e) => update({ consumeBlueprint: e.target.checked })}
+                placeholder="Item name"
+                value={recipe.result?.item || ''}
+                onChange={(e) => updateResult({ item: e.target.value })}
+                className="ox-input w-[190px]"
               />
-              <span className="text-[13px] text-ox-text">Consume blueprint when learned</span>
-            </label>
-          </div>
-        )}
+              <BrowseButton onClick={() => browseTo('result')} />
+            </div>
+          </Row>
+          <Row label="Amount" hint="Items given per craft">
+            <input
+              type="number" min={1}
+              value={recipe.result?.amount || 1}
+              onChange={(e) => updateResult({ amount: parseInt(e.target.value) || 1 })}
+              className="ox-input w-[90px] text-center tabular-nums"
+            />
+          </Row>
+        </Card>
+      </div>
+
+      {/* ─── Crafting ─── */}
+      <div>
+        <SectionHeader>Crafting</SectionHeader>
+        <Card>
+          <Row label="Craft Time" hint="Milliseconds per craft">
+            <input
+              type="number" min={1000}
+              value={recipe.craftTime || 5000}
+              onChange={(e) => update({ craftTime: parseInt(e.target.value) || 5000 })}
+              className="ox-input w-[110px] text-center tabular-nums"
+            />
+          </Row>
+          <Row label="Required Level" hint="Minimum crafting level">
+            <input
+              type="number" min={1}
+              value={recipe.requiredLevel || 1}
+              onChange={(e) => update({ requiredLevel: parseInt(e.target.value) || 1 })}
+              className="ox-input w-[110px] text-center tabular-nums"
+            />
+          </Row>
+          <Row label="XP Reward" hint="Experience gained per craft">
+            <input
+              type="number" min={0}
+              value={recipe.xpReward || 10}
+              onChange={(e) => update({ xpReward: parseInt(e.target.value) || 0 })}
+              className="ox-input w-[110px] text-center tabular-nums"
+            />
+          </Row>
+          <Row label="Fail Chance" hint="Percent chance the craft fails">
+            <input
+              type="number" min={0} max={100}
+              value={recipe.failChance || 10}
+              onChange={(e) => update({ failChance: parseInt(e.target.value) || 0 })}
+              className="ox-input w-[110px] text-center tabular-nums"
+            />
+          </Row>
+          <Row label="Skill Check" hint="Require the minigame while crafting">
+            <Toggle value={recipe.skillCheck !== false} onChange={(v) => update({ skillCheck: v })} />
+          </Row>
+        </Card>
+      </div>
+
+      {/* ─── Blueprint ─── */}
+      <div>
+        <SectionHeader>Blueprint</SectionHeader>
+        <Card>
+          <Row label="Require Blueprint" hint="Players must learn this recipe first">
+            <Toggle value={!!recipe.requiresBlueprint} onChange={(v) => update({ requiresBlueprint: v })} />
+          </Row>
+          {recipe.requiresBlueprint && (
+            <>
+              <Row label="Blueprint Item" hint="Item that teaches this recipe">
+                <div className="flex items-center gap-1.5">
+                  <input
+                    className="ox-input w-[190px]"
+                    placeholder="e.g., blueprint_lockpick"
+                    value={recipe.blueprintItem || ''}
+                    onChange={(e) => update({ blueprintItem: e.target.value })}
+                  />
+                  <BrowseButton onClick={() => browseTo('blueprint')} />
+                </div>
+              </Row>
+              <Row label="Consume Blueprint" hint="Remove the item once learned">
+                <Toggle value={recipe.consumeBlueprint !== false} onChange={(v) => update({ consumeBlueprint: v })} />
+              </Row>
+            </>
+          )}
+        </Card>
       </div>
 
       <ItemBrowser open={!!browser} onSelect={onSelectItem} onClose={() => setBrowser(null)} />

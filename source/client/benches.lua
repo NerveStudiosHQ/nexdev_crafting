@@ -91,7 +91,7 @@ local function spawnBench(bench, settings, propModels)
     if benchInteractionType(bench, interaction) == 'target' and exports.ox_target then
         local options = {
             {
-                name = 'nex_crafting_open_' .. bench.id,
+                name = 'nexdev_crafting_open_' .. bench.id,
                 icon = 'fa-solid fa-hammer',
                 label = nexCrafting.L('useBench', bench.name or 'Crafting Bench'),
                 distance = (interaction.interactionDistance or 2.0) + 0.5,

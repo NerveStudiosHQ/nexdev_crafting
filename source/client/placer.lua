@@ -110,7 +110,7 @@ end
 -- ============================================================
 local function startPlacement(propHash, startCoords, startHeading, startLocked)
     -- hidePropPlacer fades the creator panel out AND shows our custom placement
-    -- overlay (a persistent part of the nex_crafting NUI page, so it never
+    -- overlay (a persistent part of the nexdev_crafting NUI page, so it never
     -- vanishes mid-placement the way ox_lib's TextUI did).
     SendNUIMessage({ action = 'hidePropPlacer', locked = startLocked == true })
     SetNuiFocus(false, false)

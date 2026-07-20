@@ -4,7 +4,7 @@ SET FOREIGN_KEY_CHECKS = 0;
 -- ============================================================
 -- Benches (normalized)
 -- ============================================================
-CREATE TABLE IF NOT EXISTS `nex_crafting_benches` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_benches` (
     `id`                   VARCHAR(50)  PRIMARY KEY,
     `name`                 VARCHAR(128) NOT NULL,
     `type`                 VARCHAR(64)  NOT NULL DEFAULT 'crafting',
@@ -25,54 +25,54 @@ CREATE TABLE IF NOT EXISTS `nex_crafting_benches` (
     INDEX `idx_owner_license` (`owner_license`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `nex_crafting_bench_groups` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_bench_groups` (
     `bench_id`   VARCHAR(50) NOT NULL,
     `group_name` VARCHAR(128) NOT NULL,
     PRIMARY KEY (`bench_id`, `group_name`),
-    FOREIGN KEY (`bench_id`) REFERENCES `nex_crafting_benches`(`id`) ON DELETE CASCADE
+    FOREIGN KEY (`bench_id`) REFERENCES `nexdev_crafting_benches`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `nex_crafting_bench_jobs` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_bench_jobs` (
     `bench_id`  VARCHAR(50) NOT NULL,
     `job_name`  VARCHAR(128) NOT NULL,
     `min_grade` INT NOT NULL DEFAULT 0,
     PRIMARY KEY (`bench_id`, `job_name`),
-    FOREIGN KEY (`bench_id`) REFERENCES `nex_crafting_benches`(`id`) ON DELETE CASCADE
+    FOREIGN KEY (`bench_id`) REFERENCES `nexdev_crafting_benches`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `nex_crafting_bench_gangs` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_bench_gangs` (
     `bench_id`  VARCHAR(50) NOT NULL,
     `gang_name` VARCHAR(128) NOT NULL,
     `min_grade` INT NOT NULL DEFAULT 0,
     PRIMARY KEY (`bench_id`, `gang_name`),
-    FOREIGN KEY (`bench_id`) REFERENCES `nex_crafting_benches`(`id`) ON DELETE CASCADE
+    FOREIGN KEY (`bench_id`) REFERENCES `nexdev_crafting_benches`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `nex_crafting_bench_discord_roles` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_bench_discord_roles` (
     `bench_id` VARCHAR(50) NOT NULL,
     `role_id`  VARCHAR(64) NOT NULL,
     PRIMARY KEY (`bench_id`, `role_id`),
-    FOREIGN KEY (`bench_id`) REFERENCES `nex_crafting_benches`(`id`) ON DELETE CASCADE
+    FOREIGN KEY (`bench_id`) REFERENCES `nexdev_crafting_benches`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `nex_crafting_bench_recipe_groups` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_bench_recipe_groups` (
     `bench_id` VARCHAR(50) NOT NULL,
     `group_id` VARCHAR(50) NOT NULL,
     PRIMARY KEY (`bench_id`, `group_id`),
-    FOREIGN KEY (`bench_id`) REFERENCES `nex_crafting_benches`(`id`) ON DELETE CASCADE
+    FOREIGN KEY (`bench_id`) REFERENCES `nexdev_crafting_benches`(`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- Recipe groups (normalized)
 -- ============================================================
-CREATE TABLE IF NOT EXISTS `nex_crafting_recipe_groups` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_recipe_groups` (
     `id`         VARCHAR(50) PRIMARY KEY,
     `name`       VARCHAR(128) NOT NULL,
     `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     `updated_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `nex_crafting_recipes` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_recipes` (
     `id`             INT AUTO_INCREMENT PRIMARY KEY,
     `group_id`       VARCHAR(50) NOT NULL,
     `name`           VARCHAR(128) NOT NULL,
@@ -89,24 +89,24 @@ CREATE TABLE IF NOT EXISTS `nex_crafting_recipes` (
     `blueprint_item`     VARCHAR(128) DEFAULT NULL,
     `consume_blueprint`  TINYINT(1) NOT NULL DEFAULT 1,
     `position`       INT NOT NULL DEFAULT 0,
-    FOREIGN KEY (`group_id`) REFERENCES `nex_crafting_recipe_groups`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`group_id`) REFERENCES `nexdev_crafting_recipe_groups`(`id`) ON DELETE CASCADE,
     INDEX `idx_group` (`group_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE TABLE IF NOT EXISTS `nex_crafting_recipe_ingredients` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_recipe_ingredients` (
     `id`        INT AUTO_INCREMENT PRIMARY KEY,
     `recipe_id` INT NOT NULL,
     `item`      VARCHAR(128) NOT NULL,
     `amount`    INT NOT NULL DEFAULT 1,
     `position`  INT NOT NULL DEFAULT 0,
-    FOREIGN KEY (`recipe_id`) REFERENCES `nex_crafting_recipes`(`id`) ON DELETE CASCADE,
+    FOREIGN KEY (`recipe_id`) REFERENCES `nexdev_crafting_recipes`(`id`) ON DELETE CASCADE,
     INDEX `idx_recipe` (`recipe_id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- ============================================================
 -- XP / crafting stats
 -- ============================================================
-CREATE TABLE IF NOT EXISTS `nex_crafting_xp` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_xp` (
     `identifier`        VARCHAR(100) PRIMARY KEY,
     `xp`                INT DEFAULT 0,
     `total_crafts`      INT DEFAULT 0,
@@ -121,7 +121,7 @@ CREATE TABLE IF NOT EXISTS `nex_crafting_xp` (
 -- editing a recipe group — which deletes + reinserts recipe rows, changing
 -- their auto-increment ids — never wipes what players have already learned.
 -- ============================================================
-CREATE TABLE IF NOT EXISTS `nex_crafting_player_blueprints` (
+CREATE TABLE IF NOT EXISTS `nexdev_crafting_player_blueprints` (
     `identifier`  VARCHAR(100) NOT NULL,
     `recipe_key`  VARCHAR(128) NOT NULL,
     `learned_at`  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

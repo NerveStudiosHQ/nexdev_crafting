@@ -23,7 +23,7 @@ local function loadIngredientsFor(recipeIds)
     if #recipeIds == 0 then return {} end
     local placeholders = string.rep('?,', #recipeIds):sub(1, -2)
     local rows = MySQL.query.await(
-        ('SELECT recipe_id, item, amount, position FROM nex_crafting_recipe_ingredients WHERE recipe_id IN (%s) ORDER BY position ASC, id ASC'):format(placeholders),
+        ('SELECT recipe_id, item, amount, position FROM nexdev_crafting_recipe_ingredients WHERE recipe_id IN (%s) ORDER BY position ASC, id ASC'):format(placeholders),
         recipeIds
     ) or {}
 
@@ -38,7 +38,7 @@ end
 local function loadRecipeGroups()
     recipeGroups = {}
 
-    local groups = MySQL.query.await('SELECT id, name FROM nex_crafting_recipe_groups') or {}
+    local groups = MySQL.query.await('SELECT id, name FROM nexdev_crafting_recipe_groups') or {}
     for _, g in ipairs(groups) do
         recipeGroups[g.id] = { id = g.id, name = g.name, recipes = {} }
     end
@@ -47,7 +47,7 @@ local function loadRecipeGroups()
         SELECT id, group_id, name, label, description, result_item, result_amount, craft_time,
                required_level, xp_reward, fail_chance, skill_check,
                requires_blueprint, blueprint_item, consume_blueprint, position
-        FROM nex_crafting_recipes ORDER BY group_id, position ASC, id ASC
+        FROM nexdev_crafting_recipes ORDER BY group_id, position ASC, id ASC
     ]]) or {}
 
     local recipeIds, recipeRowById = {}, {}
@@ -90,7 +90,7 @@ local function loadBenches()
         SELECT id, name, type, prop_model, coord_x, coord_y, coord_z, heading,
                access_type, owner_license, owner_name, blip_enabled,
                skill_check_override, xp_override, interaction_type
-        FROM nex_crafting_benches
+        FROM nexdev_crafting_benches
     ]]) or {}
 
     for _, b in ipairs(rows) do
@@ -117,29 +117,29 @@ local function loadBenches()
     end
 
     -- access sub-tables
-    for _, row in ipairs(MySQL.query.await('SELECT bench_id, group_name FROM nex_crafting_bench_groups') or {}) do
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, group_name FROM nexdev_crafting_bench_groups') or {}) do
         if benches[row.bench_id] then
             table.insert(benches[row.bench_id].accessData.groups, row.group_name)
         end
     end
-    for _, row in ipairs(MySQL.query.await('SELECT bench_id, job_name, min_grade FROM nex_crafting_bench_jobs') or {}) do
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, job_name, min_grade FROM nexdev_crafting_bench_jobs') or {}) do
         if benches[row.bench_id] then
             table.insert(benches[row.bench_id].accessData.jobs, { name = row.job_name, minGrade = row.min_grade })
         end
     end
-    for _, row in ipairs(MySQL.query.await('SELECT bench_id, gang_name, min_grade FROM nex_crafting_bench_gangs') or {}) do
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, gang_name, min_grade FROM nexdev_crafting_bench_gangs') or {}) do
         if benches[row.bench_id] then
             table.insert(benches[row.bench_id].accessData.gangs, { name = row.gang_name, minGrade = row.min_grade })
         end
     end
-    for _, row in ipairs(MySQL.query.await('SELECT bench_id, role_id FROM nex_crafting_bench_discord_roles') or {}) do
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, role_id FROM nexdev_crafting_bench_discord_roles') or {}) do
         if benches[row.bench_id] then
             table.insert(benches[row.bench_id].accessData.roles, row.role_id)
         end
     end
 
     -- recipe group links + flattened recipes
-    for _, row in ipairs(MySQL.query.await('SELECT bench_id, group_id FROM nex_crafting_bench_recipe_groups') or {}) do
+    for _, row in ipairs(MySQL.query.await('SELECT bench_id, group_id FROM nexdev_crafting_bench_recipe_groups') or {}) do
         local bench = benches[row.bench_id]
         if bench then
             table.insert(bench.recipeGroupIds, row.group_id)
@@ -168,7 +168,7 @@ local function writeBench(data)
     if interactionType ~= 'target' and interactionType ~= 'textui' then interactionType = nil end
 
     MySQL.query.await([[
-        INSERT INTO nex_crafting_benches
+        INSERT INTO nexdev_crafting_benches
             (id, name, type, prop_model, coord_x, coord_y, coord_z, heading,
              access_type, owner_license, owner_name, blip_enabled,
              skill_check_override, xp_override, interaction_type)
@@ -192,35 +192,35 @@ local function writeBench(data)
         interactionType,
     })
 
-    MySQL.query.await('DELETE FROM nex_crafting_bench_groups WHERE bench_id = ?', { id })
+    MySQL.query.await('DELETE FROM nexdev_crafting_bench_groups WHERE bench_id = ?', { id })
     for _, g in ipairs(accessData.groups or {}) do
-        MySQL.query.await('INSERT INTO nex_crafting_bench_groups (bench_id, group_name) VALUES (?, ?)', { id, g })
+        MySQL.query.await('INSERT INTO nexdev_crafting_bench_groups (bench_id, group_name) VALUES (?, ?)', { id, g })
     end
 
-    MySQL.query.await('DELETE FROM nex_crafting_bench_jobs WHERE bench_id = ?', { id })
+    MySQL.query.await('DELETE FROM nexdev_crafting_bench_jobs WHERE bench_id = ?', { id })
     for _, j in ipairs(accessData.jobs or {}) do
         if j.name and j.name ~= '' then
-            MySQL.query.await('INSERT INTO nex_crafting_bench_jobs (bench_id, job_name, min_grade) VALUES (?, ?, ?)',
+            MySQL.query.await('INSERT INTO nexdev_crafting_bench_jobs (bench_id, job_name, min_grade) VALUES (?, ?, ?)',
                 { id, j.name, tonumber(j.minGrade) or 0 })
         end
     end
 
-    MySQL.query.await('DELETE FROM nex_crafting_bench_gangs WHERE bench_id = ?', { id })
+    MySQL.query.await('DELETE FROM nexdev_crafting_bench_gangs WHERE bench_id = ?', { id })
     for _, gg in ipairs(accessData.gangs or {}) do
         if gg.name and gg.name ~= '' then
-            MySQL.query.await('INSERT INTO nex_crafting_bench_gangs (bench_id, gang_name, min_grade) VALUES (?, ?, ?)',
+            MySQL.query.await('INSERT INTO nexdev_crafting_bench_gangs (bench_id, gang_name, min_grade) VALUES (?, ?, ?)',
                 { id, gg.name, tonumber(gg.minGrade) or 0 })
         end
     end
 
-    MySQL.query.await('DELETE FROM nex_crafting_bench_discord_roles WHERE bench_id = ?', { id })
+    MySQL.query.await('DELETE FROM nexdev_crafting_bench_discord_roles WHERE bench_id = ?', { id })
     for _, r in ipairs(accessData.roles or {}) do
-        MySQL.query.await('INSERT INTO nex_crafting_bench_discord_roles (bench_id, role_id) VALUES (?, ?)', { id, tostring(r) })
+        MySQL.query.await('INSERT INTO nexdev_crafting_bench_discord_roles (bench_id, role_id) VALUES (?, ?)', { id, tostring(r) })
     end
 
-    MySQL.query.await('DELETE FROM nex_crafting_bench_recipe_groups WHERE bench_id = ?', { id })
+    MySQL.query.await('DELETE FROM nexdev_crafting_bench_recipe_groups WHERE bench_id = ?', { id })
     for _, gid in ipairs(data.recipeGroupIds or {}) do
-        MySQL.query.await('INSERT INTO nex_crafting_bench_recipe_groups (bench_id, group_id) VALUES (?, ?)', { id, gid })
+        MySQL.query.await('INSERT INTO nexdev_crafting_bench_recipe_groups (bench_id, group_id) VALUES (?, ?)', { id, gid })
     end
 
     return id
@@ -233,12 +233,12 @@ local function writeRecipeGroup(group)
     if not group.id or group.id == '' then group.id = genId('group') end
 
     MySQL.query.await([[
-        INSERT INTO nex_crafting_recipe_groups (id, name) VALUES (?, ?)
+        INSERT INTO nexdev_crafting_recipe_groups (id, name) VALUES (?, ?)
         ON DUPLICATE KEY UPDATE name = VALUES(name)
     ]], { group.id, group.name or 'Unnamed Group' })
 
     -- delete + reinsert recipes (cascade removes ingredients)
-    MySQL.query.await('DELETE FROM nex_crafting_recipes WHERE group_id = ?', { group.id })
+    MySQL.query.await('DELETE FROM nexdev_crafting_recipes WHERE group_id = ?', { group.id })
 
     for position, recipe in ipairs(group.recipes or {}) do
         local result = recipe.result or {}
@@ -248,7 +248,7 @@ local function writeRecipeGroup(group)
         local requiresBlueprint = (recipe.requiresBlueprint and blueprintItem) and 1 or 0
 
         local insertId = MySQL.insert.await([[
-            INSERT INTO nex_crafting_recipes
+            INSERT INTO nexdev_crafting_recipes
                 (group_id, name, label, description, result_item, result_amount, craft_time,
                  required_level, xp_reward, fail_chance, skill_check,
                  requires_blueprint, blueprint_item, consume_blueprint, position)
@@ -271,7 +271,7 @@ local function writeRecipeGroup(group)
             for ipos, ing in ipairs(recipe.ingredients or {}) do
                 if ing.item and ing.item ~= '' then
                     MySQL.query.await([[
-                        INSERT INTO nex_crafting_recipe_ingredients (recipe_id, item, amount, position)
+                        INSERT INTO nexdev_crafting_recipe_ingredients (recipe_id, item, amount, position)
                         VALUES (?, ?, ?, ?)
                     ]], { insertId, ing.item, tonumber(ing.amount) or 1, ipos })
                 end
@@ -312,7 +312,7 @@ local function getPlayerXP(source)
     end
     local ident = Bridge.GetIdentifier(source)
     local row = MySQL.single.await(
-        'SELECT xp, total_crafts, successful_crafts, failed_crafts FROM nex_crafting_xp WHERE identifier = ?',
+        'SELECT xp, total_crafts, successful_crafts, failed_crafts FROM nexdev_crafting_xp WHERE identifier = ?',
         { ident }
     )
     return row or { xp = 0, total_crafts = 0, successful_crafts = 0, failed_crafts = 0 }
@@ -335,7 +335,7 @@ local function addXP(source, amount, crafts)
     crafts = math.max(1, math.floor(tonumber(crafts) or 1))
     local ident = Bridge.GetIdentifier(source)
     MySQL.query.await([[
-        INSERT INTO nex_crafting_xp (identifier, xp, total_crafts, successful_crafts)
+        INSERT INTO nexdev_crafting_xp (identifier, xp, total_crafts, successful_crafts)
         VALUES (?, ?, ?, ?)
         ON DUPLICATE KEY UPDATE
             xp = xp + VALUES(xp),
@@ -353,7 +353,7 @@ local function recordFail(source)
     end
     local ident = Bridge.GetIdentifier(source)
     MySQL.query.await([[
-        INSERT INTO nex_crafting_xp (identifier, total_crafts, failed_crafts)
+        INSERT INTO nexdev_crafting_xp (identifier, total_crafts, failed_crafts)
         VALUES (?, 1, 1)
         ON DUPLICATE KEY UPDATE
             total_crafts = total_crafts + 1,
@@ -472,11 +472,11 @@ end
 -- Blueprints (learnable recipe unlocks)
 -- ============================================================
 -- Recipes are keyed by their `name` (stable item identifier) — see the
--- nex_crafting_player_blueprints table comment for why we don't use recipe ids.
+-- nexdev_crafting_player_blueprints table comment for why we don't use recipe ids.
 local function getLearnedRecipes(source)
     local ident = Bridge.GetIdentifier(source)
     local rows = MySQL.query.await(
-        'SELECT recipe_key FROM nex_crafting_player_blueprints WHERE identifier = ?', { ident }
+        'SELECT recipe_key FROM nexdev_crafting_player_blueprints WHERE identifier = ?', { ident }
     ) or {}
     local list = {}
     for _, r in ipairs(rows) do list[#list + 1] = r.recipe_key end
@@ -487,7 +487,7 @@ local function playerHasLearned(source, recipeName)
     if not recipeName then return false end
     local ident = Bridge.GetIdentifier(source)
     local row = MySQL.scalar.await(
-        'SELECT 1 FROM nex_crafting_player_blueprints WHERE identifier = ? AND recipe_key = ? LIMIT 1',
+        'SELECT 1 FROM nexdev_crafting_player_blueprints WHERE identifier = ? AND recipe_key = ? LIMIT 1',
         { ident, recipeName }
     )
     return row ~= nil
@@ -527,7 +527,7 @@ RegisterNetEvent('nex-crafting:server:deleteBench', function(id)
     if not id or not benches[id] then return end
 
     -- CASCADE drops all sub-tables automatically
-    MySQL.query.await('DELETE FROM nex_crafting_benches WHERE id = ?', { id })
+    MySQL.query.await('DELETE FROM nexdev_crafting_benches WHERE id = ?', { id })
     benches[id] = nil
 
     Bridge.Notify(src, { title = 'Crafting', message = 'Bench deleted successfully!', type = 'success' })
@@ -550,7 +550,7 @@ RegisterNetEvent('nex-crafting:server:saveRecipeGroups', function(groups)
     -- Remove dropped groups
     for id in pairs(recipeGroups) do
         if not seen[id] then
-            MySQL.query.await('DELETE FROM nex_crafting_recipe_groups WHERE id = ?', { id })
+            MySQL.query.await('DELETE FROM nexdev_crafting_recipe_groups WHERE id = ?', { id })
         end
     end
 
@@ -784,7 +784,7 @@ local function learnRecipeFor(src, bench, recipe)
 
     local ident = Bridge.GetIdentifier(src)
     MySQL.query.await(
-        'INSERT IGNORE INTO nex_crafting_player_blueprints (identifier, recipe_key) VALUES (?, ?)',
+        'INSERT IGNORE INTO nexdev_crafting_player_blueprints (identifier, recipe_key) VALUES (?, ?)',
         { ident, recipe.name }
     )
 
@@ -822,7 +822,7 @@ nexCrafting.LearnBlueprintItem = function(src, blueprintItem)
                 if not playerHasLearned(src, recipe.name) then
                     local ident = Bridge.GetIdentifier(src)
                     MySQL.query.await(
-                        'INSERT IGNORE INTO nex_crafting_player_blueprints (identifier, recipe_key) VALUES (?, ?)',
+                        'INSERT IGNORE INTO nexdev_crafting_player_blueprints (identifier, recipe_key) VALUES (?, ?)',
                         { ident, recipe.name }
                     )
                     TriggerClientEvent('nex-crafting:client:recipeLearned', src, { recipeName = recipe.name })

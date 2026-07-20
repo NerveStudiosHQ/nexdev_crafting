@@ -34,7 +34,7 @@ end)
 -- Unlock every recipe gated behind `blueprintItem` for this player. Returns the
 -- number of newly-learned recipes. Wire this to an ox_inventory usable item to
 -- let players "use" a blueprint from their inventory:
---   ox_inventory item data → server.export = 'nex_crafting.UseBlueprintItem'
+--   ox_inventory item data → server.export = 'nexdev_crafting.UseBlueprintItem'
 -- or call it directly from your own item-use handler.
 exports('LearnBlueprintItem', function(source, blueprintItem)
     return nexCrafting.LearnBlueprintItem and nexCrafting.LearnBlueprintItem(source, blueprintItem) or 0
@@ -45,7 +45,7 @@ end)
 -- name is treated as the blueprint key. Wire it up in ox_inventory/data/items.lua:
 --   ['blueprint_lockpick'] = {
 --       label = 'Lockpick Blueprint', weight = 50, consume = 1,
---       server = { export = 'nex_crafting.UseBlueprintItem' },
+--       server = { export = 'nexdev_crafting.UseBlueprintItem' },
 --   }
 -- Returning false cancels the use so ox keeps the item; otherwise ox consumes it
 -- per the item's `consume` value — i.e. the blueprint is spent only when it

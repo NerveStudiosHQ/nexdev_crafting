@@ -42,19 +42,19 @@ export default function CraftingOverlay() {
         <div className="relative px-6 pt-5 pb-4">
           <div className="flex items-center justify-between mb-4">
             <div className="flex items-center gap-3">
-              <div className="flex items-center justify-center w-10 h-10 rounded-ox border border-[#373a40] bg-[#25262b]">
+              <div className="flex items-center justify-center w-11 h-11 rounded-ox border border-[#373a40] bg-[#25262b]">
                 <FiSettings className="w-5 h-5 text-white animate-spin" style={{ animationDuration: '2.5s' }} />
               </div>
               <div>
-                <div className="text-[12px] text-zinc-400">Crafting{amount > 1 ? ` ×${amount}` : ''}</div>
-                <div className="text-[16px] font-semibold text-white leading-tight">{recipe?.label || recipe?.name || 'item'}</div>
+                <div className="text-[13px] text-zinc-400">Crafting{amount > 1 ? ` ×${amount}` : ''}</div>
+                <div className="text-[17px] font-semibold text-white leading-tight">{recipe?.label || recipe?.name || 'item'}</div>
               </div>
             </div>
             <motion.span
               key={percent}
               initial={{ opacity: 0.7, scale: 0.9 }}
               animate={{ opacity: 1, scale: 1 }}
-              className="text-[28px] font-mono font-bold text-white tabular-nums"
+              className="text-[30px] font-mono font-bold text-white tabular-nums"
             >
               {percent}%
             </motion.span>
@@ -72,18 +72,18 @@ export default function CraftingOverlay() {
           <div className="flex items-center justify-between mt-3.5 pt-3 border-t border-[#2c2e33]">
             <div className="flex items-center gap-2">
               <FiClock className="w-3.5 h-3.5 text-zinc-400" />
-              <span className="text-[13px] text-zinc-300 tabular-nums">{remaining}s remaining</span>
+              <span className="text-[14px] text-zinc-300 tabular-nums">{remaining}s remaining</span>
             </div>
             <div className="flex items-center gap-1.5">
               <span className="w-[6px] h-[6px] rounded-full bg-white animate-pulse" />
-              <span className="text-[13px] text-zinc-400">In progress</span>
+              <span className="text-[14px] text-zinc-400">In progress</span>
             </div>
           </div>
         </div>
 
         <div className="flex items-center justify-center gap-2 py-3 border-t border-[#2c2e33] bg-[#141517] rounded-b-[12px]">
-          <span className="inline-flex items-center justify-center w-[20px] h-[20px] rounded-[5px] border border-[#5c5f66] bg-[#25262b] text-[11px] font-bold text-white">X</span>
-          <span className="text-[13px] text-zinc-300">Press to cancel</span>
+          <span className="inline-flex items-center justify-center w-[20px] h-[20px] rounded-[5px] border border-[#5c5f66] bg-[#25262b] text-[12px] font-bold text-white">X</span>
+          <span className="text-[14px] text-zinc-300">Press to cancel</span>
         </div>
       </motion.div>
     </motion.div>

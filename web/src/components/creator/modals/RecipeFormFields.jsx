@@ -25,7 +25,7 @@ function BrowseButton({ onClick }) {
     <button
       type="button"
       onClick={onClick}
-      className="w-9 h-9 rounded-ox border border-[#373a40] bg-[#2c2e33] hover:bg-[#373a40] flex items-center justify-center text-zinc-300 hover:text-white shrink-0 transition-colors"
+      className="w-10 h-10 rounded-ox border border-[#373a40] bg-[#2c2e33] hover:bg-[#373a40] flex items-center justify-center text-zinc-300 hover:text-white shrink-0 transition-colors"
     >
       <FiSearch className="w-3.5 h-3.5" />
     </button>
@@ -96,7 +96,7 @@ export default function RecipeFormFields({ recipe, onChange }) {
             />
           </Row>
           <div className="py-3">
-            <div className="text-[14px] font-medium text-[#c1c2c5] mb-2">Description</div>
+            <div className="text-[15px] font-medium text-[#c1c2c5] mb-2">Description</div>
             <textarea
               className="ox-input h-[68px] py-2 resize-none leading-snug"
               placeholder="Shown in the expanded crafting view (optional)"
@@ -112,7 +112,7 @@ export default function RecipeFormFields({ recipe, onChange }) {
       <div>
         <SectionHeader
           right={
-            <button type="button" onClick={addIngredient} className="ox-btn h-8 px-3 text-[12px]">
+            <button type="button" onClick={addIngredient} className="ox-btn h-9 px-3 text-[13px]">
               <FiPlus className="w-3 h-3" /> Add
             </button>
           }
@@ -121,11 +121,11 @@ export default function RecipeFormFields({ recipe, onChange }) {
         </SectionHeader>
         <Card>
           {ingredients.length === 0 && (
-            <div className="py-4 text-center text-[12px] text-[#909296]">No ingredients added yet</div>
+            <div className="py-4 text-center text-[13px] text-[#909296]">No ingredients added yet</div>
           )}
           {ingredients.map((ing, i) => (
             <div key={i} className="flex items-center gap-2 py-2.5">
-              <span className="w-5 text-[12px] text-[#5c5f66] font-mono tabular-nums shrink-0">{i + 1}.</span>
+              <span className="w-5 text-[13px] text-[#5c5f66] font-mono tabular-nums shrink-0">{i + 1}.</span>
               <input
                 placeholder="Item name"
                 value={ing.item || ''}
@@ -142,7 +142,7 @@ export default function RecipeFormFields({ recipe, onChange }) {
               <button
                 type="button"
                 onClick={() => removeIngredient(i)}
-                className="w-9 h-9 rounded-ox bg-[#2b1d1f] border border-[#4a2a2d] text-red-400 hover:text-red-300 hover:bg-[#3a2528] flex items-center justify-center shrink-0 transition-colors"
+                className="w-10 h-10 rounded-ox bg-[#2b1d1f] border border-[#4a2a2d] text-red-400 hover:text-red-300 hover:bg-[#3a2528] flex items-center justify-center shrink-0 transition-colors"
               >
                 <FiX className="w-3.5 h-3.5" />
               </button>

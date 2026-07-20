@@ -73,7 +73,7 @@ export default function RecipeGroupModal({ open, group, onClose, onSave }) {
           <div>
             <SectionHeader
               right={
-                <Button variant="primary" icon={FiPlus} className="h-8 px-3 text-[12px]" onClick={addRecipe}>
+                <Button variant="primary" icon={FiPlus} className="h-9 px-3 text-[13px]" onClick={addRecipe}>
                   {t('addRecipe', 'Add Recipe')}
                 </Button>
               }
@@ -86,18 +86,18 @@ export default function RecipeGroupModal({ open, group, onClose, onSave }) {
                   <div className="w-12 h-12 mx-auto mb-3 rounded-full border border-[#373a40] bg-[#1a1b1e] flex items-center justify-center">
                     <FiBookOpen className="w-5 h-5 text-zinc-600" />
                   </div>
-                  <div className="text-[13px] text-zinc-400 font-medium">{t('noRecipesInGroup', 'No recipes in this group')}</div>
+                  <div className="text-[14px] text-zinc-400 font-medium">{t('noRecipesInGroup', 'No recipes in this group')}</div>
                 </div>
               )}
               {recipes.map((r, i) => (
                 <div key={i} className="py-2.5 flex items-center justify-between gap-3">
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-ox bg-[#2c2e33] border border-[#373a40] flex items-center justify-center shrink-0">
+                    <div className="w-11 h-11 rounded-ox bg-[#2c2e33] border border-[#373a40] flex items-center justify-center shrink-0">
                       <FiBookOpen className="w-4 h-4 text-white" />
                     </div>
                     <div className="min-w-0">
-                      <div className="text-[14px] font-bold text-white truncate">{r.label || r.name}</div>
-                      <div className="text-[12px] text-zinc-400 tabular-nums font-semibold mt-0.5">{(r.ingredients || []).length} {t('ingredients', 'ingredients')}</div>
+                      <div className="text-[15px] font-bold text-white truncate">{r.label || r.name}</div>
+                      <div className="text-[13px] text-zinc-400 tabular-nums font-semibold mt-0.5">{(r.ingredients || []).length} {t('ingredients', 'ingredients')}</div>
                     </div>
                   </div>
                   <div className="flex gap-2 shrink-0">

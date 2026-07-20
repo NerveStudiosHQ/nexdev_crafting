@@ -24,13 +24,13 @@ export default function BenchesPage() {
     <>
       <div className="px-7 py-5 flex items-center justify-between border-b border-[#2c2e33]">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-ox bg-[#25262b] border border-[#373a40] flex items-center justify-center">
+          <div className="w-11 h-11 rounded-ox bg-[#25262b] border border-[#373a40] flex items-center justify-center">
             <FiTool className="w-5 h-5 text-white" />
           </div>
           <div>
-            <h2 className="text-[20px] font-bold text-white leading-tight">{t('benches', 'Benches')}</h2>
+            <h2 className="text-[22px] font-bold text-white leading-tight">{t('benches', 'Benches')}</h2>
             <div className="flex items-center gap-2 mt-0.5">
-              <span className="text-[13px] text-zinc-400">{state.benches.length} {t('total', 'total')}</span>
+              <span className="text-[14px] text-zinc-400">{state.benches.length} {t('total', 'total')}</span>
             </div>
           </div>
         </div>
@@ -48,7 +48,7 @@ export default function BenchesPage() {
             <div className="w-16 h-16 mx-auto mb-4 rounded-full border border-[#373a40] bg-[#25262b] flex items-center justify-center">
               <FiTool className="w-7 h-7 text-zinc-600" />
             </div>
-            <div className="text-[14px] text-zinc-400 font-medium">{t('noBenchesYet', 'No benches created yet')}</div>
+            <div className="text-[15px] text-zinc-400 font-medium">{t('noBenchesYet', 'No benches created yet')}</div>
           </motion.div>
         ) : (
           <motion.div variants={staggerContainer(0.05)} initial="hidden" animate="show" className="space-y-2">
@@ -66,12 +66,12 @@ export default function BenchesPage() {
                     className="ox-card ox-card-hover px-4 py-3.5 flex items-center justify-between"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-11 h-11 rounded-ox bg-[#2c2e33] border border-[#373a40] flex items-center justify-center shrink-0">
+                      <div className="w-12 h-12 rounded-ox bg-[#2c2e33] border border-[#373a40] flex items-center justify-center shrink-0">
                         <FiTool className="w-5 h-5 text-white" />
                       </div>
                       <div className="min-w-0">
-                        <div className="text-[15px] font-semibold text-white truncate">{bench.name}</div>
-                        <div className="text-[13px] text-zinc-400 flex items-center gap-2 mt-1">
+                        <div className="text-[16px] font-semibold text-white truncate">{bench.name}</div>
+                        <div className="text-[14px] text-zinc-400 flex items-center gap-2 mt-1">
                           <span>{typeInfo.label}</span>
                           <span className="w-1 h-1 rounded-full bg-zinc-600" />
                           <span className="tabular-nums">{recipeCount} recipes</span>

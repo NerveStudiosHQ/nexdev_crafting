@@ -121,19 +121,19 @@ export default function BenchModal({ open, bench, onClose }) {
       <Modal open={open} onClose={onClose} width={620} closeOnBackdrop={false}>
         {/* Header strip */}
         <div className="px-5 py-4 flex items-center gap-3 border-b border-[#2c2e33] bg-[#141517] rounded-t-[12px] shrink-0">
-          <div className="w-11 h-11 rounded-ox bg-white border border-white flex items-center justify-center">
+          <div className="w-12 h-12 rounded-ox bg-white border border-white flex items-center justify-center">
             <FiTool className="w-5 h-5 text-accent-fg" />
           </div>
           <div>
-            <h3 className="text-[18px] font-bold text-white">{bench ? t('editBench', 'Edit Bench') : t('createBench', 'Create Bench')}</h3>
-            <p className="text-[13px] text-zinc-400 mt-0.5">Configure bench settings and recipes</p>
+            <h3 className="text-[19px] font-bold text-white">{bench ? t('editBench', 'Edit Bench') : t('createBench', 'Create Bench')}</h3>
+            <p className="text-[14px] text-zinc-400 mt-0.5">Configure bench settings and recipes</p>
           </div>
         </div>
 
         <div className="px-5 pt-4 pb-4">
           {/* Segmented tabs — the white indicator slides via a deterministic
               CSS transform so it stays still under the resolution zoom. */}
-          <div className="relative flex h-10 rounded-ox bg-[#1a1b1e] border border-[#2c2e33] p-1">
+          <div className="relative flex h-12 rounded-ox bg-[#1a1b1e] border border-[#2c2e33] p-1">
             <span
               className="absolute top-1 bottom-1 left-1 rounded-[6px] bg-white transition-transform duration-200 ease-out"
               style={{
@@ -148,7 +148,7 @@ export default function BenchModal({ open, bench, onClose }) {
                 <button
                   key={tb.id}
                   onClick={() => setTab(tb.id)}
-                  className={`relative z-10 flex-1 flex items-center justify-center gap-2 px-3 text-[13px] font-semibold rounded-[6px] transition-colors ${
+                  className={`relative z-10 flex-1 flex items-center justify-center gap-2 px-3 text-[14px] font-semibold rounded-[6px] transition-colors ${
                     active ? 'text-accent-fg' : 'text-[#909296] hover:text-white'
                   }`}
                 >
@@ -212,7 +212,7 @@ export default function BenchModal({ open, bench, onClose }) {
                 <SectionHeader>Placement</SectionHeader>
                 <Card>
                   <div className="py-3">
-                    <div className="text-[14px] font-medium text-[#c1c2c5] mb-2">Coordinates</div>
+                    <div className="text-[15px] font-medium text-[#c1c2c5] mb-2">Coordinates</div>
                     <div className="grid grid-cols-3 gap-2">
                       <input type="number" step={0.01} placeholder="X" className="ox-input tabular-nums font-mono" value={data.coords.x.toFixed(2)} onChange={(e) => updateCoord('x', e.target.value)} />
                       <input type="number" step={0.01} placeholder="Y" className="ox-input tabular-nums font-mono" value={data.coords.y.toFixed(2)} onChange={(e) => updateCoord('y', e.target.value)} />
@@ -249,7 +249,7 @@ export default function BenchModal({ open, bench, onClose }) {
                   <Row label="Heading" hint="Prop rotation">
                     <div className="flex items-center gap-3 w-[240px]">
                       <input type="range" min={0} max={360} value={data.heading || 0} onChange={(e) => update_({ heading: parseFloat(e.target.value) })} className="flex-1" />
-                      <span className="w-[44px] text-right text-[13px] font-mono font-semibold text-white tabular-nums">{Math.round(data.heading || 0)}°</span>
+                      <span className="w-[44px] text-right text-[14px] font-mono font-semibold text-white tabular-nums">{Math.round(data.heading || 0)}°</span>
                     </div>
                   </Row>
                 </Card>
@@ -384,7 +384,7 @@ export default function BenchModal({ open, bench, onClose }) {
                           <input readOnly value={data.ownerName || ''} className="ox-input w-[220px]" />
                         </Row>
                         <Row label="License">
-                          <input readOnly value={data.ownerLicense || ''} className="ox-input w-[220px] font-mono text-[11px]" />
+                          <input readOnly value={data.ownerLicense || ''} className="ox-input w-[220px] font-mono text-[12px]" />
                         </Row>
                       </>
                     )}
@@ -404,7 +404,7 @@ export default function BenchModal({ open, bench, onClose }) {
               </div>
               <div>
                 <SectionHeader
-                  right={<span className="text-[12px] text-white tabular-nums font-bold">{(data.recipeGroupIds || []).length} selected</span>}
+                  right={<span className="text-[13px] text-white tabular-nums font-bold">{(data.recipeGroupIds || []).length} selected</span>}
                 >
                   Recipe Groups
                 </SectionHeader>
@@ -412,7 +412,7 @@ export default function BenchModal({ open, bench, onClose }) {
                   {state.recipeGroups
                     .filter((g) => !search || (g.name || '').toLowerCase().includes(search.toLowerCase()))
                     .length === 0 && (
-                    <div className="py-4 text-center text-[12px] text-[#909296]">No recipe groups found</div>
+                    <div className="py-4 text-center text-[13px] text-[#909296]">No recipe groups found</div>
                   )}
                   {state.recipeGroups
                     .filter((g) => !search || (g.name || '').toLowerCase().includes(search.toLowerCase()))
@@ -434,8 +434,8 @@ export default function BenchModal({ open, bench, onClose }) {
                             {isSelected && <FiCheck className="w-3 h-3 text-accent-fg" strokeWidth={3} />}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <div className={`text-[14px] font-bold truncate transition-colors ${isSelected ? 'text-white' : 'text-[#c1c2c5] group-hover:text-white'}`}>{g.name}</div>
-                            <div className="text-[12px] text-zinc-400 tabular-nums font-semibold mt-0.5">{(g.recipes || []).length} recipes</div>
+                            <div className={`text-[15px] font-bold truncate transition-colors ${isSelected ? 'text-white' : 'text-[#c1c2c5] group-hover:text-white'}`}>{g.name}</div>
+                            <div className="text-[13px] text-zinc-400 tabular-nums font-semibold mt-0.5">{(g.recipes || []).length} recipes</div>
                           </div>
                         </button>
                       );
@@ -511,7 +511,7 @@ function JobGangEditor({ label, items, onChange }) {
           <button
             type="button"
             onClick={() => onChange([...items, { name: '', minGrade: 0 }])}
-            className="ox-btn h-8 px-3 text-[12px]"
+            className="ox-btn h-9 px-3 text-[13px]"
           >
             <FiPlus className="w-3 h-3" /> Add Entry
           </button>
@@ -521,7 +521,7 @@ function JobGangEditor({ label, items, onChange }) {
       </SectionHeader>
       <Card>
         {items.length === 0 && (
-          <div className="py-4 text-center text-[12px] text-[#909296]">No entries added yet</div>
+          <div className="py-4 text-center text-[13px] text-[#909296]">No entries added yet</div>
         )}
         {items.map((it, i) => (
           <div key={i} className="flex items-center gap-2 py-2.5">
@@ -539,7 +539,7 @@ function JobGangEditor({ label, items, onChange }) {
               className="ox-input w-20 text-center tabular-nums font-mono"
             />
             <button type="button" onClick={() => remove(i)}
-              className="w-9 h-9 rounded-ox bg-[#2b1d1f] border border-[#4a2a2d] text-red-400 hover:text-red-300 hover:bg-[#3a2528] flex items-center justify-center shrink-0 transition-colors">
+              className="w-10 h-10 rounded-ox bg-[#2b1d1f] border border-[#4a2a2d] text-red-400 hover:text-red-300 hover:bg-[#3a2528] flex items-center justify-center shrink-0 transition-colors">
               <FiX className="w-3.5 h-3.5" />
             </button>
           </div>

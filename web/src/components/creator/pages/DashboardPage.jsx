@@ -11,13 +11,13 @@ function PageHeader({ icon: Icon, title, subtitle, right }) {
     <div className="px-7 py-5 flex items-center justify-between border-b border-[#2c2e33]">
       <div className="flex items-center gap-3">
         {Icon && (
-          <div className="w-10 h-10 rounded-ox bg-[#25262b] border border-[#373a40] flex items-center justify-center">
+          <div className="w-11 h-11 rounded-ox bg-[#25262b] border border-[#373a40] flex items-center justify-center">
             <Icon className="w-5 h-5 text-white" />
           </div>
         )}
         <div>
-          <h2 className="text-[20px] font-bold text-white leading-tight">{title}</h2>
-          {subtitle && <p className="text-[13px] text-zinc-400 mt-0.5">{subtitle}</p>}
+          <h2 className="text-[22px] font-bold text-white leading-tight">{title}</h2>
+          {subtitle && <p className="text-[14px] text-zinc-400 mt-0.5">{subtitle}</p>}
         </div>
       </div>
       {right}
@@ -52,13 +52,13 @@ export default function DashboardPage() {
           <div className="divide-y divide-[#2c2e33]">
             <div className="py-3.5 flex items-center gap-2.5">
               <FiCrosshair className="w-4 h-4 text-white" />
-              <h3 className="text-[15px] font-semibold text-zinc-200">{t('yourPosition', 'Your Position')}</h3>
+              <h3 className="text-[16px] font-semibold text-zinc-200">{t('yourPosition', 'Your Position')}</h3>
             </div>
             <div className="py-4">
-              <div className="text-[18px] font-mono font-semibold text-white tabular-nums">
+              <div className="text-[19px] font-mono font-semibold text-white tabular-nums">
                 {state.coords.x.toFixed(2)}, {state.coords.y.toFixed(2)}, {state.coords.z.toFixed(2)}
               </div>
-              <div className="text-[13px] text-zinc-500 mt-1.5">{t('currentCoordinates', 'Current coordinates')}</div>
+              <div className="text-[14px] text-zinc-500 mt-1.5">{t('currentCoordinates', 'Current coordinates')}</div>
             </div>
           </div>
         </motion.div>
@@ -66,7 +66,7 @@ export default function DashboardPage() {
         <motion.div variants={fadeUp} className="ox-card px-5">
           <div className="divide-y divide-[#2c2e33]">
             <div className="py-3.5">
-              <h3 className="text-[15px] font-semibold text-zinc-200">{t('quickActions', 'Quick Actions')}</h3>
+              <h3 className="text-[16px] font-semibold text-zinc-200">{t('quickActions', 'Quick Actions')}</h3>
             </div>
             <div className="py-4">
               <Button variant="primary" icon={FiPlus} onClick={() => setBenchModalOpen(true)}>

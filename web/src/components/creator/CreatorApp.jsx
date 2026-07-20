@@ -23,7 +23,7 @@ function TopNav({ current, onSwitch }) {
   const t = useT();
   const idx = Math.max(0, pages.findIndex((p) => p.id === current));
   return (
-    <nav className="relative flex h-10 rounded-ox bg-[#1a1b1e] border border-[#2c2e33] p-1">
+    <nav className="relative flex h-12 rounded-ox bg-[#1a1b1e] border border-[#2c2e33] p-1">
       <span
         className="absolute top-1 bottom-1 left-1 rounded-[6px] bg-[#373a40] shadow-[0_1px_3px_rgba(0,0,0,0.35)] transition-transform duration-200 ease-out"
         style={{ width: `calc((100% - 8px) / ${pages.length})`, transform: `translateX(${idx * 100}%)` }}
@@ -35,7 +35,7 @@ function TopNav({ current, onSwitch }) {
           <button
             key={page.id}
             onClick={() => onSwitch(page.id)}
-            className={`relative z-10 w-[150px] flex items-center justify-center gap-2 text-[13px] font-semibold rounded-[6px] transition-colors ${
+            className={`relative z-10 w-[150px] flex items-center justify-center gap-2 text-[14px] font-semibold rounded-[6px] transition-colors ${
               active ? 'text-white' : 'text-[#909296] hover:text-[#c1c2c5]'
             }`}
           >
@@ -82,27 +82,27 @@ export default function CreatorApp() {
       {/* Command bar */}
       <header className="h-[64px] px-5 flex items-center justify-between gap-4 border-b border-[#2c2e33] bg-[#141517] rounded-t-[12px] shrink-0">
         <div className="flex items-center gap-3 min-w-0">
-          <div className="w-10 h-10 rounded-ox bg-white border border-white flex items-center justify-center shrink-0">
+          <div className="w-11 h-11 rounded-ox bg-white border border-white flex items-center justify-center shrink-0">
             <FiTool className="w-5 h-5 text-accent-fg" />
           </div>
           <div className="min-w-0">
-            <div className="text-[16px] font-bold text-white leading-tight whitespace-nowrap">Creator Panel</div>
-            <div className="text-[12px] text-zinc-400 whitespace-nowrap">Crafting administration</div>
+            <div className="text-[17px] font-bold text-white leading-tight whitespace-nowrap">Creator Panel</div>
+            <div className="text-[13px] text-zinc-400 whitespace-nowrap">Crafting administration</div>
           </div>
         </div>
 
         <TopNav current={current} onSwitch={setCurrent} />
 
         <div className="flex items-center gap-2.5 shrink-0">
-          <div className="flex items-center gap-2 h-9 px-3 rounded-ox bg-[#25262b] border border-[#373a40]">
+          <div className="flex items-center gap-2 h-11 px-3 rounded-ox bg-[#25262b] border border-[#373a40]">
             <FiShield className="w-3.5 h-3.5 text-white" />
-            <span className="text-[12px] font-semibold text-white">Admin</span>
+            <span className="text-[13px] font-semibold text-white">Admin</span>
           </div>
           <motion.button
             whileTap={{ scale: 0.9 }}
             transition={spring}
             onClick={closeCreator}
-            className="w-9 h-9 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white transition-colors"
+            className="w-11 h-11 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white transition-colors"
           >
             <FiX className="w-4 h-4" />
           </motion.button>

@@ -23,19 +23,19 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
     <Modal open={open} onClose={onClose} width={720} zIndex={110}>
       <div className="px-5 py-4 flex items-center justify-between border-b border-[#2c2e33] bg-[#141517] rounded-t-[12px] shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-ox bg-white border border-white flex items-center justify-center">
+          <div className="w-12 h-12 rounded-ox bg-white border border-white flex items-center justify-center">
             <FiPackage className="w-5 h-5 text-accent-fg" />
           </div>
           <div>
-            <h3 className="text-[17px] font-bold text-white">Item Browser</h3>
-            <p className="text-[12px] text-zinc-400 mt-0.5 tabular-nums font-semibold">{state.allItemsList.length} items available</p>
+            <h3 className="text-[19px] font-bold text-white">Item Browser</h3>
+            <p className="text-[13px] text-zinc-400 mt-0.5 tabular-nums font-semibold">{state.allItemsList.length} items available</p>
           </div>
         </div>
         <motion.button
           whileTap={{ scale: 0.9 }}
           transition={spring}
           onClick={onClose}
-          className="w-9 h-9 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white"
+          className="w-10 h-10 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white"
         >
           <FiX className="w-4 h-4" />
         </motion.button>
@@ -59,7 +59,7 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
 
       <div className="p-5 max-h-[500px] overflow-y-auto scrollbar-hide">
         {items.length === 0 ? (
-          <div className="text-center py-12 text-[14px] text-zinc-400 font-medium">No items found</div>
+          <div className="text-center py-12 text-[15px] text-zinc-400 font-medium">No items found</div>
         ) : (
           <motion.div
             variants={staggerContainer(0.012, 0.02)}
@@ -84,8 +84,8 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
                     onError={(e) => { e.currentTarget.style.opacity = '0.2'; }}
                   />
                 </div>
-                <div className="text-[13px] font-bold text-white truncate">{item.label || item.name}</div>
-                <div className="text-[11px] text-zinc-400 truncate font-mono mt-0.5 pt-1.5 border-t border-[#2c2e33]">{item.name}</div>
+                <div className="text-[14px] font-bold text-white truncate">{item.label || item.name}</div>
+                <div className="text-[12px] text-zinc-400 truncate font-mono mt-0.5 pt-1.5 border-t border-[#2c2e33]">{item.name}</div>
               </motion.button>
             ))}
           </motion.div>

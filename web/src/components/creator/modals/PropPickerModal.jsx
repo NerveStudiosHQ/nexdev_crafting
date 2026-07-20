@@ -11,19 +11,19 @@ export default function PropPickerModal({ open, value, onSelect, onClose }) {
     <Modal open={open} onClose={onClose} width={620} zIndex={70}>
       <div className="px-5 py-4 flex items-center justify-between border-b border-[#2c2e33] bg-[#141517] rounded-t-[12px] shrink-0">
         <div className="flex items-center gap-3">
-          <div className="w-11 h-11 rounded-ox bg-white border border-white flex items-center justify-center">
+          <div className="w-12 h-12 rounded-ox bg-white border border-white flex items-center justify-center">
             <FiBox className="w-5 h-5 text-accent-fg" />
           </div>
           <div>
-            <h3 className="text-[17px] font-bold text-white">Select Prop Model</h3>
-            <p className="text-[12px] text-zinc-400 mt-0.5 font-medium">Choose a prop for your bench</p>
+            <h3 className="text-[19px] font-bold text-white">Select Prop Model</h3>
+            <p className="text-[13px] text-zinc-400 mt-0.5 font-medium">Choose a prop for your bench</p>
           </div>
         </div>
         <motion.button
           whileTap={{ scale: 0.9 }}
           transition={spring}
           onClick={onClose}
-          className="w-9 h-9 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white"
+          className="w-10 h-10 rounded-ox border border-[#373a40] bg-[#25262b] hover:bg-[#2c2e33] hover:border-[#5c5f66] flex items-center justify-center text-zinc-300 hover:text-white"
         >
           <FiX className="w-4 h-4" />
         </motion.button>
@@ -59,8 +59,8 @@ export default function PropPickerModal({ open, value, onSelect, onClose }) {
                     <FiBox className="w-7 h-7 text-zinc-500" />
                   )}
                 </div>
-                <div className="text-[13px] font-bold text-white truncate">{model.label}</div>
-                <div className="text-[11px] text-zinc-400 truncate font-mono mt-0.5 pt-1.5 border-t border-[#2c2e33]">{model.model || 'No prop'}</div>
+                <div className="text-[14px] font-bold text-white truncate">{model.label}</div>
+                <div className="text-[12px] text-zinc-400 truncate font-mono mt-0.5 pt-1.5 border-t border-[#2c2e33]">{model.model || 'No prop'}</div>
               </motion.button>
             );
           })}

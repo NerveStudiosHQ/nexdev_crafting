@@ -55,13 +55,13 @@ export function ModalHeader({ icon: Icon, title, subtitle, right }) {
     <div className="px-5 py-4 flex items-start justify-between gap-3 border-b border-[#2c2e33] bg-[#141517] rounded-t-[12px] shrink-0">
       <div className="flex items-center gap-3 min-w-0">
         {Icon && (
-          <div className="w-11 h-11 rounded-ox bg-[#25262b] border border-[#373a40] flex items-center justify-center shrink-0">
+          <div className="w-12 h-12 rounded-ox bg-[#25262b] border border-[#373a40] flex items-center justify-center shrink-0">
             <Icon className="w-5 h-5 text-white" />
           </div>
         )}
         <div className="min-w-0">
-          <h3 className="text-[17px] font-bold text-white leading-tight truncate">{title}</h3>
-          {subtitle && <p className="text-[12px] text-zinc-400 mt-1 font-medium">{subtitle}</p>}
+          <h3 className="text-[19px] font-bold text-white leading-tight truncate">{title}</h3>
+          {subtitle && <p className="text-[13px] text-zinc-400 mt-1 font-medium">{subtitle}</p>}
         </div>
       </div>
       {right}
@@ -92,10 +92,10 @@ export function Card({ className = '', children }) {
 /** Label + optional hint on the left, control on the right. */
 export function Row({ label, hint, children, className = '' }) {
   return (
-    <div className={`min-h-[54px] flex items-center justify-between gap-4 py-2.5 ${className}`}>
+    <div className={`min-h-[60px] flex items-center justify-between gap-4 py-2.5 ${className}`}>
       <div className="flex flex-col min-w-0">
-        <span className="text-[14px] font-medium text-[#c1c2c5] leading-snug">{label}</span>
-        {hint ? <span className="text-[12px] text-[#909296] leading-snug mt-0.5">{hint}</span> : null}
+        <span className="text-[15px] font-medium text-[#c1c2c5] leading-snug">{label}</span>
+        {hint ? <span className="text-[13px] text-[#909296] leading-snug mt-0.5">{hint}</span> : null}
       </div>
       <div className="flex items-center gap-2 flex-shrink-0">{children}</div>
     </div>
@@ -106,7 +106,7 @@ export function Row({ label, hint, children, className = '' }) {
 export function SectionHeader({ children, right }) {
   return (
     <div className="flex items-center justify-between px-1 mb-2 min-h-[24px]">
-      <span className="text-[11px] font-semibold uppercase tracking-wider text-[#909296]">{children}</span>
+      <span className="text-[12px] font-semibold uppercase tracking-wider text-[#909296]">{children}</span>
       {right}
     </div>
   );
@@ -304,7 +304,7 @@ export function Dropdown({ value, options, onChange, placeholder, fullWidth = tr
                   type="button"
                   key={opt.value}
                   onClick={() => { onChange && onChange(opt.value); setOpen(false); }}
-                  className={`w-full flex items-center gap-2 px-3.5 py-2.5 text-[14px] font-medium text-left transition-colors ${
+                  className={`w-full flex items-center gap-2 px-3.5 py-2.5 text-[15px] font-medium text-left transition-colors ${
                     opt.value === value ? 'bg-[#2c2e33] text-white' : 'text-zinc-300 hover:bg-[#2c2e33] hover:text-white'
                   }`}
                 >
@@ -327,7 +327,7 @@ export function Dropdown({ value, options, onChange, placeholder, fullWidth = tr
 // ───────────────────────────────────────────────────────────
 export function Tag({ children, onRemove }) {
   return (
-    <span className="inline-flex items-center gap-1.5 bg-[#2c2e33] border border-[#373a40] rounded-ox-sm px-2.5 py-1 text-white text-[12px] font-semibold">
+    <span className="inline-flex items-center gap-1.5 bg-[#2c2e33] border border-[#373a40] rounded-ox-sm px-2.5 py-1 text-white text-[13px] font-semibold">
       {children}
       {onRemove && (
         <button type="button" onClick={onRemove} className="text-zinc-400 hover:text-white">
@@ -351,16 +351,16 @@ export function StatCard({ icon: Icon, title, value, hint }) {
     >
       <div className="divide-y divide-[#2c2e33]">
         <div className="flex justify-between items-center py-3">
-          <h3 className="text-[14px] font-semibold text-zinc-300">{title}</h3>
+          <h3 className="text-[15px] font-semibold text-zinc-300">{title}</h3>
           {Icon && (
-            <div className="w-9 h-9 rounded-ox bg-white border border-white flex items-center justify-center">
+            <div className="w-10 h-10 rounded-ox bg-white border border-white flex items-center justify-center">
               <Icon className="w-4 h-4 text-accent-fg" />
             </div>
           )}
         </div>
         <div className="py-4">
-          <div className="text-[34px] font-bold font-mono text-white tabular-nums leading-none">{shown}</div>
-          {hint && <div className="text-[13px] text-zinc-500 mt-2">{hint}</div>}
+          <div className="text-[36px] font-bold font-mono text-white tabular-nums leading-none">{shown}</div>
+          {hint && <div className="text-[14px] text-zinc-500 mt-2">{hint}</div>}
         </div>
       </div>
     </motion.div>
@@ -372,7 +372,7 @@ export function StatCard({ icon: Icon, title, value, hint }) {
 // ───────────────────────────────────────────────────────────
 export function SectionTitle({ children }) {
   return (
-    <div className="text-[14px] font-semibold text-zinc-300 mb-3 flex items-center gap-2">
+    <div className="text-[15px] font-semibold text-zinc-300 mb-3 flex items-center gap-2">
       <span className="w-1 h-3.5 rounded-full bg-[#5c5f66]" />
       {children}
     </div>

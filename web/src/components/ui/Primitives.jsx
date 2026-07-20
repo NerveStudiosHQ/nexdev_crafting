@@ -5,7 +5,7 @@ import { FiChevronDown, FiCheck, FiX } from 'react-icons/fi';
 import { spring, fadeUp, useCountUp } from '../../lib/motion.js';
 import { useEscapeClose } from '../../lib/escape.js';
 import { useModalLayer } from '../../lib/layers.js';
-import { getUiScale } from '../../lib/scale.js';
+import { getUiScale, getUiPosScale, getUiZoom } from '../../lib/scale.js';
 import { useApp } from '../../state/AppContext.jsx';
 
 // ───────────────────────────────────────────────────────────
@@ -126,7 +126,6 @@ export function Button({ variant = 'ghost', className = '', icon: Icon, children
   return (
     <motion.button
       type="button"
-      whileHover={disabled ? undefined : { y: -1 }}
       whileTap={disabled ? undefined : { scale: 0.95 }}
       transition={spring}
       className={`${variants[variant]} ${className}`}
@@ -210,25 +209,36 @@ export function Dropdown({ value, options, onChange, placeholder, fullWidth = tr
     // is laid out in zoomed CSS pixels — so measure in visual space and divide
     // the final style values by the scale factor.
     const scale = getUiScale();
+    const posScale = getUiPosScale();
+    // Viewport size converted into the same coordinate space rects are
+    // reported in — keeps flip/clamp math exact under every zoom scheme.
+    const vwRect = (window.innerWidth * scale) / getUiZoom();
+    const vhRect = (window.innerHeight * scale) / getUiZoom();
     const rect = triggerRef.current.getBoundingClientRect();
     const gap = 6 * scale;
     const maxMenuHeight = 256 * scale;
-    const spaceBelow = window.innerHeight - rect.bottom - gap;
+    const spaceBelow = vhRect - rect.bottom - gap;
     const spaceAbove = rect.top - gap;
     const upward = spaceBelow < 160 * scale && spaceAbove > spaceBelow;
     setOpenUpward(upward);
 
+    // The menu is at least as wide as its trigger but grows to fit the longest
+    // option, clamped to the space left of the screen edge — labels are never
+    // cut off. Offsets divide by the measured position factor, lengths by the
+    // measured size factor (they can differ across CEF builds under zoom).
     const style = {
       position: 'fixed',
-      left: Math.max(8 * scale, rect.left) / scale,
-      width: rect.width / scale,
+      left: Math.max(8 * scale, rect.left) / posScale,
+      minWidth: rect.width / scale,
+      width: 'max-content',
+      maxWidth: (vwRect - Math.max(8 * scale, rect.left) - 8 * scale) / scale,
       zIndex: 9999,
     };
     if (upward) {
-      style.bottom = (window.innerHeight - rect.top + gap) / scale;
+      style.bottom = (vhRect - rect.top + gap) / posScale;
       style.maxHeight = Math.min(maxMenuHeight, spaceAbove) / scale;
     } else {
-      style.top = (rect.bottom + gap) / scale;
+      style.top = (rect.bottom + gap) / posScale;
       style.maxHeight = Math.min(maxMenuHeight, spaceBelow) / scale;
     }
     setMenuStyle(style);
@@ -298,9 +308,9 @@ export function Dropdown({ value, options, onChange, placeholder, fullWidth = tr
                     opt.value === value ? 'bg-[#2c2e33] text-white' : 'text-zinc-300 hover:bg-[#2c2e33] hover:text-white'
                   }`}
                 >
-                  {opt.value === value ? <FiCheck className="w-4 h-4" /> : <span className="w-4" />}
-                  {opt.icon && <opt.icon className="w-4 h-4" />}
-                  <span>{opt.label}</span>
+                  {opt.value === value ? <FiCheck className="w-4 h-4 shrink-0" /> : <span className="w-4 shrink-0" />}
+                  {opt.icon && <opt.icon className="w-4 h-4 shrink-0" />}
+                  <span className="whitespace-nowrap">{opt.label}</span>
                 </button>
               ))}
             </motion.div>
@@ -336,7 +346,6 @@ export function StatCard({ icon: Icon, title, value, hint }) {
   return (
     <motion.div
       variants={fadeUp}
-      whileHover={{ y: -3 }}
       transition={spring}
       className="ox-card ox-card-hover px-5 relative overflow-hidden"
     >

@@ -20,7 +20,6 @@ export default function PropPickerModal({ open, value, onSelect, onClose }) {
           </div>
         </div>
         <motion.button
-          whileHover={{ rotate: 90 }}
           whileTap={{ scale: 0.9 }}
           transition={spring}
           onClick={onClose}
@@ -45,7 +44,6 @@ export default function PropPickerModal({ open, value, onSelect, onClose }) {
               <motion.button
                 key={key}
                 variants={fadeUp}
-                whileHover={{ y: -3 }}
                 whileTap={{ scale: 0.97 }}
                 transition={spring}
                 onClick={() => onSelect && onSelect(key)}

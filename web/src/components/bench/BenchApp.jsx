@@ -120,7 +120,6 @@ export default function BenchApp() {
             </div>
           </div>
           <motion.button
-            whileHover={{ rotate: 90 }}
             whileTap={{ scale: 0.9 }}
             transition={spring}
             onClick={closeBench}
@@ -235,7 +234,6 @@ function RecipeCard({ recipe, playerLevel, inventory, imagePath, imageExtension,
     <motion.button
       type="button"
       variants={fadeUp}
-      whileHover={{ y: -4, scale: 1.015 }}
       whileTap={{ scale: 0.98 }}
       transition={spring}
       onClick={onOpen}
@@ -344,7 +342,6 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
         {/* Header */}
         <div className="relative px-6 pt-5 pb-4 flex items-start gap-4 border-b border-[#2c2e33]">
           <motion.button
-            whileHover={{ x: -2 }}
             whileTap={{ scale: 0.9 }}
             transition={spring}
             onClick={onClose}
@@ -470,7 +467,6 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
             </div>
             <motion.button
               type="button"
-              whileHover={hasBlueprintItem ? { y: -1 } : undefined}
               whileTap={hasBlueprintItem ? { scale: 0.97 } : undefined}
               transition={spring}
               disabled={!hasBlueprintItem}
@@ -524,7 +520,6 @@ function RecipeDetail({ recipe, recipeIndex, playerLevel, inventory, imagePath, 
 
             <motion.button
               type="button"
-              whileHover={canCraft ? { y: -1 } : undefined}
               whileTap={canCraft ? { scale: 0.97 } : undefined}
               transition={spring}
               disabled={!canCraft}

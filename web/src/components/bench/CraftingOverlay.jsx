@@ -62,7 +62,7 @@ export default function CraftingOverlay() {
 
           <div className="h-[8px] rounded-full bg-[#373a40] overflow-hidden">
             <motion.div
-              className="h-full rounded-full bg-white ox-sheen"
+              className="h-full rounded-full bg-white"
               initial={{ width: 0 }}
               animate={{ width: `${percent}%` }}
               transition={{ duration: 0.15, ease: 'linear' }}

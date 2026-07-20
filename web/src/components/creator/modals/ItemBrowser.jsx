@@ -32,7 +32,6 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
           </div>
         </div>
         <motion.button
-          whileHover={{ rotate: 90 }}
           whileTap={{ scale: 0.9 }}
           transition={spring}
           onClick={onClose}
@@ -72,7 +71,6 @@ export default function ItemBrowser({ open, onSelect, onClose }) {
               <motion.button
                 key={item.name}
                 variants={fadeUp}
-                whileHover={{ y: -3 }}
                 whileTap={{ scale: 0.97 }}
                 transition={spring}
                 onClick={() => onSelect && onSelect(item)}

@@ -4,7 +4,7 @@ lua54 'yes'
 
 name 'nexdev_crafting'
 author 'NEX.dev (donk, 6disr)'
-description 'Advanced Crafting System — React/Tailwind UI, multi-framework (ESX/QBox/QBCore)'
+description 'Advanced Crafting System — multi-framework (ESX/QBox/QBCore)'
 version '1.0.0'
 
 shared_scripts {

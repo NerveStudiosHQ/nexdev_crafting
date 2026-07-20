@@ -99,7 +99,6 @@ export default function CreatorApp() {
             <span className="text-[12px] font-semibold text-white">Admin</span>
           </div>
           <motion.button
-            whileHover={{ rotate: 90 }}
             whileTap={{ scale: 0.9 }}
             transition={spring}
             onClick={closeCreator}

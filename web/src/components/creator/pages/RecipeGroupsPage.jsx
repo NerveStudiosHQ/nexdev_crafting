@@ -63,7 +63,7 @@ export default function RecipeGroupsPage() {
             transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
             className="text-center py-20"
           >
-            <div className="w-16 h-16 mx-auto mb-4 rounded-full border border-[#373a40] bg-[#25262b] flex items-center justify-center ox-float">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full border border-[#373a40] bg-[#25262b] flex items-center justify-center">
               <FiFolder className="w-7 h-7 text-zinc-600" />
             </div>
             <div className="text-[14px] text-zinc-400 font-medium">{t('noGroupsYet', 'No recipe groups created yet')}</div>
@@ -77,7 +77,6 @@ export default function RecipeGroupsPage() {
                   layout
                   variants={fadeUp}
                   exit={rowExit}
-                  whileHover={{ y: -2 }}
                   className="ox-card ox-card-hover px-4 py-3.5 flex items-center justify-between"
                 >
                   <div className="flex items-center gap-3.5 min-w-0">

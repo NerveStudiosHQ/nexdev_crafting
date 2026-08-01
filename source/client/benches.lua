@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Client Benches
+    nexdev_crafting | Client Benches
     Spawns bench props, registers ox_target interactions, draws blips/markers.
 ]]
 
@@ -96,7 +96,7 @@ local function spawnBench(bench, settings, propModels)
                 label = nexCrafting.L('useBench', bench.name or 'Crafting Bench'),
                 distance = (interaction.interactionDistance or 2.0) + 0.5,
                 onSelect = function()
-                    TriggerServerEvent('nex-crafting:server:requestBenchOpen', bench.id)
+                    TriggerServerEvent('nexdev_crafting:server:requestBenchOpen', bench.id)
                 end,
             }
         }
@@ -141,12 +141,12 @@ local function spawnAll()
 end
 
 -- Open the bench NUI from server
-RegisterNetEvent('nex-crafting:client:openBench', function(data)
+RegisterNetEvent('nexdev_crafting:client:openBench', function(data)
     if not data or not data.bench then return end
     nexCrafting.SetActiveBench(data.bench.id)
     data.action = 'openBench'
     SetNuiFocus(true, true)
-    TriggerEvent('nex-crafting:client:_setBenchState', true)
+    TriggerEvent('nexdev_crafting:client:_setBenchState', true)
     SendNUIMessage(data)
 end)
 
@@ -200,7 +200,7 @@ CreateThread(function()
                     textUIBenchId = nearest.id
                 end
                 if IsControlJustReleased(0, interaction.interactionKey or 38) then
-                    TriggerServerEvent('nex-crafting:server:requestBenchOpen', nearest.id)
+                    TriggerServerEvent('nexdev_crafting:server:requestBenchOpen', nearest.id)
                 end
             else
                 hideBenchTextUI()
@@ -211,13 +211,13 @@ CreateThread(function()
 end)
 
 -- When server pushes new bench list (after admin add/edit/delete)
-RegisterNetEvent('nex-crafting:client:benchesUpdated', function(benches)
+RegisterNetEvent('nexdev_crafting:client:benchesUpdated', function(benches)
     cachedBenches = benches or {}
     Wait(250)
     spawnAll()
 end)
 
-RegisterNetEvent('nex-crafting:client:receiveConfig', function()
+RegisterNetEvent('nexdev_crafting:client:receiveConfig', function()
     Wait(250)
     spawnAll()
 end)
@@ -233,5 +233,5 @@ CreateThread(function()
     -- Config is pushed by the server shortly after join; benches can't spawn
     -- without it, so wait indefinitely rather than polling on a timer.
     lib.waitFor(nexCrafting.GetConfig, nil, false)
-    TriggerServerEvent('nex-crafting:server:requestBenches')
+    TriggerServerEvent('nexdev_crafting:server:requestBenches')
 end)

@@ -1,4 +1,4 @@
--- nex-Crafting | Schema (runtime data only — static config lives in config/settings.lua)
+-- nexdev_crafting | Schema (runtime data only — static config lives in config/settings.lua)
 SET FOREIGN_KEY_CHECKS = 0;
 
 -- ============================================================

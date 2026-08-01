@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Editable Server Inventory Functions
+    nexdev_crafting | Editable Server Inventory Functions
     =====================================================
     This file contains all atomic inventory operations that interact directly
     with your inventory system. Edit these functions to integrate with your
@@ -54,25 +54,25 @@ end
 
 if isCustomMode() then
     if isCustomReady() then
-        print('^2[nex-Crafting]^7 custom inventory mode enabled')
+        print('^2[nexdev_crafting]^7 custom inventory mode enabled')
     else
-        print('^1[nex-Crafting]^7 custom inventory mode enabled, but adapter is not ready')
+        print('^1[nexdev_crafting]^7 custom inventory mode enabled, but adapter is not ready')
     end
 end
 
 if not isCustomMode() and GetResourceState('ox_inventory') == 'started' then
     ox_inventory = exports.ox_inventory
     inventoryReady = true
-    print('^2[nex-Crafting]^7 ox_inventory detected and loaded')
+    print('^2[nexdev_crafting]^7 ox_inventory detected and loaded')
 elseif not isCustomMode() then
-    print('^3[nex-Crafting]^7 ox_inventory not found, using optional fallback')
+    print('^3[nexdev_crafting]^7 ox_inventory not found, using optional fallback')
 end
 
 if GetResourceState('nexdev_bridge') == 'started' then
     bridge = exports['nexdev_bridge']
-    print('^2[nex-Crafting]^7 nexdev_bridge detected and loaded')
+    print('^2[nexdev_crafting]^7 nexdev_bridge detected and loaded')
 else
-    print('^3[nex-Crafting]^7 nexdev_bridge not found (safe fallback mode)')
+    print('^3[nexdev_crafting]^7 nexdev_bridge not found (safe fallback mode)')
 end
 
 CreateThread(function()
@@ -80,7 +80,7 @@ CreateThread(function()
     if (not isCustomMode()) and (not inventoryReady) and GetResourceState('ox_inventory') == 'started' then
         ox_inventory = exports.ox_inventory
         inventoryReady = true
-        print('^2[nex-Crafting]^7 ox_inventory detected (delayed)')
+        print('^2[nexdev_crafting]^7 ox_inventory detected (delayed)')
     end
 end)
 

@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Config (hand-edited Lua)
+    nexdev_crafting | Config (hand-edited Lua)
     ONLY the settings a server owner actually changes live here.
     Reference data (prop catalog, access/bench types) lives in
     source/shared/definitions.lua; all text lives in locales/.

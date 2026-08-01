@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Client Prop Placer (self-contained — no object_gizmo)
+    nexdev_crafting | Client Prop Placer (self-contained — no object_gizmo)
 
     Aim-to-place: the ghost prop follows where your camera is looking (raycast to
     the world). Rotate with the mouse wheel, fine-tune with the arrow keys, press
@@ -186,7 +186,7 @@ end
 -- ============================================================
 -- Entry point
 -- ============================================================
-RegisterNetEvent('nex-crafting:client:startPropPlacer', function(data)
+RegisterNetEvent('nexdev_crafting:client:startPropPlacer', function(data)
     if placerActive then return end
     data = data or {}
 

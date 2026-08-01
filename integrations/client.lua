@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Editable Client Functions
+    nexdev_crafting | Editable Client Functions
     ============================================
     This file contains client-side customizable values and functions.
     Edit these to match your inventory system's image paths or add

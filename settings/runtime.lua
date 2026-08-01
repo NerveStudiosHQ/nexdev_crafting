@@ -7,7 +7,7 @@ function nexCrafting.Debug(...)
     if nexCrafting.Config and nexCrafting.Config.Get then
         local settings = nexCrafting.Config.Get('settings')
         if settings and settings.debug then
-            print('^3[nex-Crafting DEBUG]^7', ...)
+            print('^3[nexdev_crafting DEBUG]^7', ...)
         end
     end
 end
@@ -23,7 +23,7 @@ nexCrafting.ItemImagePath = 'nui://ox_inventory/web/images/'
 if not IsDuplicityVersion() then
     nexCrafting.ClientConfig = nil
 
-    RegisterNetEvent('nex-crafting:client:receiveConfig', function(config)
+    RegisterNetEvent('nexdev_crafting:client:receiveConfig', function(config)
         nexCrafting.ClientConfig = config
         nexCrafting.Debug('Client config received')
     end)
@@ -52,6 +52,6 @@ if not IsDuplicityVersion() then
 
     CreateThread(function()
         Wait(500)
-        TriggerServerEvent('nex-crafting:server:requestConfig')
+        TriggerServerEvent('nexdev_crafting:server:requestConfig')
     end)
 end

@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Client NUI Bridge
+    nexdev_crafting | Client NUI Bridge
     Translates fetch() calls from the React UI into Lua/server events.
 ]]
 
@@ -17,39 +17,39 @@ end)
 
 RegisterNUICallback('closeCreator', function(_, setCb)
     SetNuiFocus(false, false)
-    TriggerEvent('nex-crafting:client:_setCreatorState', false)
+    TriggerEvent('nexdev_crafting:client:_setCreatorState', false)
     cb(setCb)
 end)
 
 RegisterNUICallback('closeBench', function(_, setCb)
     SetNuiFocus(false, false)
-    TriggerEvent('nex-crafting:client:_setBenchState', false)
+    TriggerEvent('nexdev_crafting:client:_setBenchState', false)
     activeBenchId = nil
     cb(setCb)
 end)
 
 RegisterNUICallback('saveBench', function(data, setCb)
-    TriggerServerEvent('nex-crafting:server:saveBench', data)
+    TriggerServerEvent('nexdev_crafting:server:saveBench', data)
     cb(setCb)
 end)
 
 RegisterNUICallback('deleteBench', function(data, setCb)
-    TriggerServerEvent('nex-crafting:server:deleteBench', data.id)
+    TriggerServerEvent('nexdev_crafting:server:deleteBench', data.id)
     cb(setCb)
 end)
 
 RegisterNUICallback('saveRecipeGroups', function(data, setCb)
-    TriggerServerEvent('nex-crafting:server:saveRecipeGroups', data.groups)
+    TriggerServerEvent('nexdev_crafting:server:saveRecipeGroups', data.groups)
     cb(setCb)
 end)
 
 RegisterNUICallback('saveSettings', function(data, setCb)
-    TriggerServerEvent('nex-crafting:server:saveSettings', data)
+    TriggerServerEvent('nexdev_crafting:server:saveSettings', data)
     cb(setCb)
 end)
 
 RegisterNUICallback('teleportToBench', function(data, setCb)
-    TriggerServerEvent('nex-crafting:server:teleportToBench', data.id)
+    TriggerServerEvent('nexdev_crafting:server:teleportToBench', data.id)
     cb(setCb)
 end)
 
@@ -74,19 +74,19 @@ RegisterNUICallback('getCurrentCoords', function(_, setCb)
 end)
 
 RegisterNUICallback('getPlayerInfo', function(data, setCb)
-    TriggerServerEvent('nex-crafting:server:getPlayerInfo', data.playerId)
+    TriggerServerEvent('nexdev_crafting:server:getPlayerInfo', data.playerId)
     cb(setCb)
 end)
 
 RegisterNUICallback('craftItem', function(data, setCb)
     if not activeBenchId then return cb(setCb) end
-    TriggerServerEvent('nex-crafting:server:craftRecipe', activeBenchId, data.recipeIndex, data.amount or 1)
+    TriggerServerEvent('nexdev_crafting:server:craftRecipe', activeBenchId, data.recipeIndex, data.amount or 1)
     cb(setCb)
 end)
 
 RegisterNUICallback('learnRecipe', function(data, setCb)
     if not activeBenchId then return cb(setCb) end
-    TriggerServerEvent('nex-crafting:server:learnRecipe', activeBenchId, data.recipeIndex)
+    TriggerServerEvent('nexdev_crafting:server:learnRecipe', activeBenchId, data.recipeIndex)
     cb(setCb)
 end)
 
@@ -104,6 +104,6 @@ RegisterNUICallback('notify', function(data, setCb)
 end)
 
 RegisterNUICallback('startPropPlacer', function(data, setCb)
-    TriggerEvent('nex-crafting:client:startPropPlacer', data)
+    TriggerEvent('nexdev_crafting:client:startPropPlacer', data)
     cb(setCb)
 end)

@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Backend Definitions (reference data — NOT user config)
+    nexdev_crafting | Backend Definitions (reference data — NOT user config)
 
     Internal data the script needs to function. This is NOT "config you tweak
     per server" — the changeable knobs live in settings/general.lua

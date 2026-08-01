@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Server Main (SQL-normalized)
+    nexdev_crafting | Server Main (SQL-normalized)
     Bench + recipe persistence using normalized tables, crafting flow,
     XP, access checks, NUI event handlers.
 ]]
@@ -344,7 +344,7 @@ local function addXP(source, amount, crafts)
     ]], { ident, amount, crafts, crafts })
 
     local data = getPlayerXP(source)
-    TriggerClientEvent('nex-crafting:client:xpUpdate', source, data.xp, calcLevel(data.xp))
+    TriggerClientEvent('nexdev_crafting:client:xpUpdate', source, data.xp, calcLevel(data.xp))
 end
 
 local function recordFail(source)
@@ -429,7 +429,7 @@ end
 -- so the expanded recipe view stays accurate after a craft consumes materials.
 local function pushBenchInventory(src, bench)
     if not bench then return end
-    TriggerClientEvent('nex-crafting:client:benchInventory', src,
+    TriggerClientEvent('nexdev_crafting:client:benchInventory', src,
         nexCrafting.Inventory.BuildIngredientCounts(src, bench.recipes or {}))
 end
 
@@ -505,7 +505,7 @@ nexCrafting.PlayerHasLearnedRecipe = playerHasLearned
 -- ============================================================
 -- Event handlers
 -- ============================================================
-RegisterNetEvent('nex-crafting:server:saveBench', function(benchData)
+RegisterNetEvent('nexdev_crafting:server:saveBench', function(benchData)
     local src = source
     if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
     if type(benchData) ~= 'table' or not benchData.name or benchData.name == '' then return end
@@ -518,10 +518,10 @@ RegisterNetEvent('nex-crafting:server:saveBench', function(benchData)
     end
 
     Bridge.Notify(src, { title = 'Crafting', message = 'Bench saved successfully!', type = 'success' })
-    TriggerClientEvent('nex-crafting:client:benchesUpdated', -1, getBenchesArray())
+    TriggerClientEvent('nexdev_crafting:client:benchesUpdated', -1, getBenchesArray())
 end)
 
-RegisterNetEvent('nex-crafting:server:deleteBench', function(id)
+RegisterNetEvent('nexdev_crafting:server:deleteBench', function(id)
     local src = source
     if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
     if not id or not benches[id] then return end
@@ -531,10 +531,10 @@ RegisterNetEvent('nex-crafting:server:deleteBench', function(id)
     benches[id] = nil
 
     Bridge.Notify(src, { title = 'Crafting', message = 'Bench deleted successfully!', type = 'success' })
-    TriggerClientEvent('nex-crafting:client:benchesUpdated', -1, getBenchesArray())
+    TriggerClientEvent('nexdev_crafting:client:benchesUpdated', -1, getBenchesArray())
 end)
 
-RegisterNetEvent('nex-crafting:server:saveRecipeGroups', function(groups)
+RegisterNetEvent('nexdev_crafting:server:saveRecipeGroups', function(groups)
     local src = source
     if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
     if type(groups) ~= 'table' then return end
@@ -556,10 +556,10 @@ RegisterNetEvent('nex-crafting:server:saveRecipeGroups', function(groups)
 
     loadRecipeGroups()
     loadBenches() -- recipes flattened into benches changed
-    TriggerClientEvent('nex-crafting:client:benchesUpdated', -1, getBenchesArray())
+    TriggerClientEvent('nexdev_crafting:client:benchesUpdated', -1, getBenchesArray())
 end)
 
-RegisterNetEvent('nex-crafting:server:saveSettings', function()
+RegisterNetEvent('nexdev_crafting:server:saveSettings', function()
     local src = source
     if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
     -- Config is hand-edited Lua now (settings/general.lua); nothing is written to disk.
@@ -570,7 +570,7 @@ RegisterNetEvent('nex-crafting:server:saveSettings', function()
     })
 end)
 
-RegisterNetEvent('nex-crafting:server:teleportToBench', function(id)
+RegisterNetEvent('nexdev_crafting:server:teleportToBench', function(id)
     local src = source
     if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
     local bench = benches[id]
@@ -578,16 +578,16 @@ RegisterNetEvent('nex-crafting:server:teleportToBench', function(id)
     Bridge.TeleportPlayer(src, bench.coords)
 end)
 
-RegisterNetEvent('nex-crafting:server:getPlayerInfo', function(playerId)
+RegisterNetEvent('nexdev_crafting:server:getPlayerInfo', function(playerId)
     local src = source
     if not Bridge.HasPermission(src, nexCrafting.Config.Get('settings.permissions')) then return end
     local target = tonumber(playerId)
     if not target or not GetPlayerName(target) then
-        TriggerClientEvent('nex-crafting:client:receivePlayerInfo', src, nil)
+        TriggerClientEvent('nexdev_crafting:client:receivePlayerInfo', src, nil)
         return
     end
     local player = Bridge.GetPlayer(target)
-    TriggerClientEvent('nex-crafting:client:receivePlayerInfo', src, {
+    TriggerClientEvent('nexdev_crafting:client:receivePlayerInfo', src, {
         name = player and player.name or GetPlayerName(target),
         license = player and player.identifier or Bridge.GetIdentifier(target),
     })
@@ -600,7 +600,7 @@ local function sendCreatorData(src)
         return
     end
 
-    TriggerClientEvent('nex-crafting:client:openCreator', src, {
+    TriggerClientEvent('nexdev_crafting:client:openCreator', src, {
         benches = getBenchesArray(),
         benchTypes = nexCrafting.BenchTypes,
         accessTypes = nexCrafting.AccessTypes,
@@ -616,11 +616,11 @@ end
 
 nexCrafting.SendCreatorData = sendCreatorData
 
-RegisterNetEvent('nex-crafting:server:requestCreatorData', function()
+RegisterNetEvent('nexdev_crafting:server:requestCreatorData', function()
     sendCreatorData(source)
 end)
 
-RegisterNetEvent('nex-crafting:server:requestBenchOpen', function(benchId)
+RegisterNetEvent('nexdev_crafting:server:requestBenchOpen', function(benchId)
     local src = source
     local bench = benches[benchId]
     if not bench then return end
@@ -631,7 +631,7 @@ RegisterNetEvent('nex-crafting:server:requestBenchOpen', function(benchId)
     end
 
     local xp = getPlayerXP(src)
-    TriggerClientEvent('nex-crafting:client:openBench', src, {
+    TriggerClientEvent('nexdev_crafting:client:openBench', src, {
         bench = bench,
         playerXP = { xp = xp.xp or 0 },
         playerLevel = calcLevel(xp.xp or 0),
@@ -653,7 +653,7 @@ RegisterNetEvent('nex-crafting:server:requestBenchOpen', function(benchId)
     })
 end)
 
-RegisterNetEvent('nex-crafting:server:craftRecipe', function(benchId, recipeIndex, amount)
+RegisterNetEvent('nexdev_crafting:server:craftRecipe', function(benchId, recipeIndex, amount)
     local src = source
     local bench = benches[benchId]
     if not bench then return end
@@ -689,12 +689,12 @@ RegisterNetEvent('nex-crafting:server:craftRecipe', function(benchId, recipeInde
         return
     end
 
-    TriggerClientEvent('nex-crafting:client:beginCraft', src, {
+    TriggerClientEvent('nexdev_crafting:client:beginCraft', src, {
         benchId = benchId, recipeIndex = recipeIndex, recipe = recipe, amount = amount
     })
 end)
 
-RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIndex, skillCheckPassed, amount)
+RegisterNetEvent('nexdev_crafting:server:completeCraft', function(benchId, recipeIndex, skillCheckPassed, amount)
     local src = source
     local bench = benches[benchId]
     if not bench then return end
@@ -731,7 +731,7 @@ RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIn
             nexCrafting.Inventory.ConsumePartial(src, recipe.ingredients, failureCfg.losePercentOnFail or 50, amount)
         end
         recordFail(src)
-        TriggerClientEvent('nex-crafting:client:craftFinished', src, { success = false, recipe = recipe })
+        TriggerClientEvent('nexdev_crafting:client:craftFinished', src, { success = false, recipe = recipe })
         Bridge.Notify(src, { title = 'Crafting', message = 'Crafting failed!', type = 'error' })
         pushBenchInventory(src, bench)
         return
@@ -745,7 +745,7 @@ RegisterNetEvent('nex-crafting:server:completeCraft', function(benchId, recipeIn
         addXP(src, (recipe.xpReward or xpCfg.xpPerCraft or 10) * amount, amount)
     end
 
-    TriggerClientEvent('nex-crafting:client:craftFinished', src, { success = true, recipe = recipe, amount = amount })
+    TriggerClientEvent('nexdev_crafting:client:craftFinished', src, { success = true, recipe = recipe, amount = amount })
     Bridge.Notify(src, {
         title = 'Crafting',
         message = amount > 1
@@ -766,7 +766,7 @@ local function learnRecipeFor(src, bench, recipe)
 
     -- Already known — just re-sync the client so the UI unlocks.
     if playerHasLearned(src, recipe.name) then
-        TriggerClientEvent('nex-crafting:client:recipeLearned', src, { recipeName = recipe.name })
+        TriggerClientEvent('nexdev_crafting:client:recipeLearned', src, { recipeName = recipe.name })
         return true
     end
 
@@ -793,12 +793,12 @@ local function learnRecipeFor(src, bench, recipe)
         message = ('%s — %s'):format(nexCrafting.L('recipeLearned'), recipe.label or recipe.name),
         type = 'success',
     })
-    TriggerClientEvent('nex-crafting:client:recipeLearned', src, { recipeName = recipe.name })
+    TriggerClientEvent('nexdev_crafting:client:recipeLearned', src, { recipeName = recipe.name })
     if bench then pushBenchInventory(src, bench) end
     return true
 end
 
-RegisterNetEvent('nex-crafting:server:learnRecipe', function(benchId, recipeIndex)
+RegisterNetEvent('nexdev_crafting:server:learnRecipe', function(benchId, recipeIndex)
     local src = source
     local bench = benches[benchId]
     if not bench then return end
@@ -825,7 +825,7 @@ nexCrafting.LearnBlueprintItem = function(src, blueprintItem)
                         'INSERT IGNORE INTO nexdev_crafting_player_blueprints (identifier, recipe_key) VALUES (?, ?)',
                         { ident, recipe.name }
                     )
-                    TriggerClientEvent('nex-crafting:client:recipeLearned', src, { recipeName = recipe.name })
+                    TriggerClientEvent('nexdev_crafting:client:recipeLearned', src, { recipeName = recipe.name })
                     learned = learned + 1
                 end
             end
@@ -834,15 +834,15 @@ nexCrafting.LearnBlueprintItem = function(src, blueprintItem)
     return learned
 end
 
-RegisterNetEvent('nex-crafting:server:requestPlayerXP', function()
+RegisterNetEvent('nexdev_crafting:server:requestPlayerXP', function()
     local src = source
     local xp = getPlayerXP(src)
-    TriggerClientEvent('nex-crafting:client:xpUpdate', src, xp.xp or 0, calcLevel(xp.xp or 0))
+    TriggerClientEvent('nexdev_crafting:client:xpUpdate', src, xp.xp or 0, calcLevel(xp.xp or 0))
 end)
 
-RegisterNetEvent('nex-crafting:server:requestBenches', function()
+RegisterNetEvent('nexdev_crafting:server:requestBenches', function()
     local src = source
-    TriggerClientEvent('nex-crafting:client:benchesUpdated', src, getBenchesArray())
+    TriggerClientEvent('nexdev_crafting:client:benchesUpdated', src, getBenchesArray())
 end)
 
 -- ============================================================
@@ -865,7 +865,7 @@ AddEventHandler('onResourceStart', function(resourceName)
     end
 
     Wait(200)
-    TriggerClientEvent('nex-crafting:client:benchesUpdated', -1, getBenchesArray())
+    TriggerClientEvent('nexdev_crafting:client:benchesUpdated', -1, getBenchesArray())
 end)
 
 exports('GetBenches', getBenchesArray)

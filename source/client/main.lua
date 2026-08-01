@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Client Main
+    nexdev_crafting | Client Main
     Player coords streaming, creator trigger, craft animation/result handling.
 ]]
 
@@ -11,8 +11,8 @@ local isCrafting = false
 local activeCraft = nil
 
 -- Track open state from cl_ui hooks (so we know when to push coord updates)
-RegisterNetEvent('nex-crafting:client:_setCreatorState', function(open) isCreatorOpen = open end)
-RegisterNetEvent('nex-crafting:client:_setBenchState', function(open) isBenchOpen = open end)
+RegisterNetEvent('nexdev_crafting:client:_setCreatorState', function(open) isCreatorOpen = open end)
+RegisterNetEvent('nexdev_crafting:client:_setBenchState', function(open) isBenchOpen = open end)
 
 -- Push player coords to UI while creator is open
 CreateThread(function()
@@ -30,7 +30,7 @@ CreateThread(function()
     end
 end)
 
-RegisterNetEvent('nex-crafting:client:openCreator', function(data)
+RegisterNetEvent('nexdev_crafting:client:openCreator', function(data)
     if isCreatorOpen then return end
     local ped = PlayerPedId()
     local coords = GetEntityCoords(ped)
@@ -60,7 +60,7 @@ local function playSound(snd)
     PlaySoundFrontend(-1, snd.sound or '', snd.set or '', true)
 end
 
-RegisterNetEvent('nex-crafting:client:beginCraft', function(data)
+RegisterNetEvent('nexdev_crafting:client:beginCraft', function(data)
     if isCrafting then return end
     isCrafting = true
     activeCraft = data
@@ -127,10 +127,10 @@ RegisterNetEvent('nex-crafting:client:beginCraft', function(data)
         skillPassed = lib.skillCheck(difficulty, inputs)
     end
 
-    TriggerServerEvent('nex-crafting:server:completeCraft', data.benchId, data.recipeIndex, skillPassed, amount)
+    TriggerServerEvent('nexdev_crafting:server:completeCraft', data.benchId, data.recipeIndex, skillPassed, amount)
 end)
 
-RegisterNetEvent('nex-crafting:client:craftFinished', function(data)
+RegisterNetEvent('nexdev_crafting:client:craftFinished', function(data)
     isCrafting = false
     activeCraft = nil
     local cfg = nexCrafting.GetConfig('settings.crafting') or {}
@@ -144,32 +144,32 @@ RegisterNetEvent('nex-crafting:client:craftFinished', function(data)
     end
 end)
 
-RegisterNetEvent('nex-crafting:client:xpUpdate', function(xp, level)
+RegisterNetEvent('nexdev_crafting:client:xpUpdate', function(xp, level)
     SendNUIMessage({ action = 'updateXP', xp = xp or 0, level = level or 1 })
 end)
 
 -- Refreshed ingredient counts after a craft so the expanded recipe view shows
 -- accurate have/need totals and an up-to-date "craft up to N" ceiling.
-RegisterNetEvent('nex-crafting:client:benchInventory', function(inventory)
+RegisterNetEvent('nexdev_crafting:client:benchInventory', function(inventory)
     SendNUIMessage({ action = 'updateInventory', inventory = inventory or {} })
 end)
 
 -- A blueprint-gated recipe was just unlocked for this player.
-RegisterNetEvent('nex-crafting:client:recipeLearned', function(data)
+RegisterNetEvent('nexdev_crafting:client:recipeLearned', function(data)
     SendNUIMessage({ action = 'recipeLearned', recipeName = data and data.recipeName })
 end)
 
-RegisterNetEvent('nex-crafting:client:receivePlayerInfo', function(data)
+RegisterNetEvent('nexdev_crafting:client:receivePlayerInfo', function(data)
     SendNUIMessage({ action = 'receivePlayerInfo', name = data and data.name, license = data and data.license })
 end)
 
 -- Refresh creator list when other admins edit benches
-RegisterNetEvent('nex-crafting:client:benchesUpdated', function(benches)
+RegisterNetEvent('nexdev_crafting:client:benchesUpdated', function(benches)
     if not isCreatorOpen then return end
     SendNUIMessage({ action = 'benchesUpdated', benches = benches })
 end)
 
 CreateThread(function()
     Wait(2500)
-    TriggerServerEvent('nex-crafting:server:requestPlayerXP')
+    TriggerServerEvent('nexdev_crafting:server:requestPlayerXP')
 end)

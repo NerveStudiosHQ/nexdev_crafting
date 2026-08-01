@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Server Bridge
+    nexdev_crafting | Server Bridge
     Unified player/identifier/group/permission helpers across ESX/QBox/QBCore.
 ]]
 
@@ -168,5 +168,5 @@ end
 
 function Bridge.Notify(source, data)
     data = data or {}
-    TriggerClientEvent('nex-crafting:client:notify', source, data)
+    TriggerClientEvent('nexdev_crafting:client:notify', source, data)
 end

@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Shared Main
+    nexdev_crafting | Shared Main
     Framework auto-detection bridge + shared helpers.
     Supports: qbx_core (QBox), qb-core (QBCore), es_extended (ESX).
 ]]
@@ -43,14 +43,14 @@ local function loadLocale(lang)
     if not lang or Locales[lang] then return end
     local raw = LoadResourceFile(GetCurrentResourceName(), ('locales/%s.json'):format(lang))
     if not raw then
-        print(('^1[nex-Crafting]^7 Missing locale file: ^3locales/%s.json^7'):format(lang))
+        print(('^1[nexdev_crafting]^7 Missing locale file: ^3locales/%s.json^7'):format(lang))
         return
     end
     local ok, data = pcall(json.decode, raw)
     if ok and type(data) == 'table' then
         Locales[lang] = data
     else
-        print(('^1[nex-Crafting]^7 Failed to parse locale file: ^3locales/%s.json^7'):format(lang))
+        print(('^1[nexdev_crafting]^7 Failed to parse locale file: ^3locales/%s.json^7'):format(lang))
     end
 end
 
@@ -114,5 +114,5 @@ end
 CreateThread(function()
     Wait(100)
     local fw = nexCrafting.Bridge.GetFramework()
-    print(('^2[nex-Crafting]^7 Framework detected: ^3%s^7'):format(fw))
+    print(('^2[nexdev_crafting]^7 Framework detected: ^3%s^7'):format(fw))
 end)

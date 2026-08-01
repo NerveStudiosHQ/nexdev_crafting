@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Editable Server Functions
+    nexdev_crafting | Editable Server Functions
     ============================================
     This file contains customizable server-side functions that integrate
     with external resources. Edit these to swap gang systems, etc.
@@ -15,7 +15,7 @@
 -- @return: table - { name = string|nil, label = string|nil, grade = number, gradeLabel = string }
 --
 -- Returns the player's gang information. The default implementation uses
--- nex-Turfs. Replace the body of this function with your own gang system.
+-- nexdev_gangs. Replace the body of this function with your own gang system.
 --
 -- Example for qb-gangs / QBCore:
 --   local QBCore = exports['qb-core']:GetCoreObject()
@@ -57,12 +57,12 @@
 ----------------------------------------------------------------
 function nexCrafting.Functions.GetPlayerGang(source)
     local success, gangInfo = pcall(function()
-        return exports['nex-Turfs']:GetPlayerGang(source)
+        return exports['nexdev_gangs']:GetPlayerGang(source)
     end)
     if success and gangInfo and gangInfo.gang then
         local gangConfig = nil
         pcall(function()
-            gangConfig = exports['nex-Turfs']:GetGangConfig(gangInfo.gang)
+            gangConfig = exports['nexdev_gangs']:GetGangConfig(gangInfo.gang)
         end)
         return {
             name = gangInfo.gang,

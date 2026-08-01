@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Database bootstrap (auto-install + self-healing schema)
+    nexdev_crafting | Database bootstrap (auto-install + self-healing schema)
 
     Runs on every resource start. Uses sql/install.sql as the single source of
     truth and guarantees the schema is present before any other server code
@@ -24,9 +24,9 @@ local SCHEMA_FILE = 'sql/install.sql'
 local schemaReady   = false
 local schemaRunning = false
 
-local function log(fmt, ...)  print(('^2[nex-Crafting:DB]^7 ' .. fmt):format(...)) end
-local function warn(fmt, ...) print(('^3[nex-Crafting:DB]^7 ' .. fmt):format(...)) end
-local function err(fmt, ...)  print(('^1[nex-Crafting:DB]^7 ' .. fmt):format(...)) end
+local function log(fmt, ...)  print(('^2[nexdev_crafting:DB]^7 ' .. fmt):format(...)) end
+local function warn(fmt, ...) print(('^3[nexdev_crafting:DB]^7 ' .. fmt):format(...)) end
+local function err(fmt, ...)  print(('^1[nexdev_crafting:DB]^7 ' .. fmt):format(...)) end
 
 -- ============================================================
 -- Read install.sql -> list of individual SQL statements

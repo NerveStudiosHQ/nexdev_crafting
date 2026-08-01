@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Config Accessor (Lua-backed, hand-edited)
+    nexdev_crafting | Config Accessor (Lua-backed, hand-edited)
 
     The config IS a plain Lua table: nexCrafting.ConfigData in settings/general.lua.
     Edit that file by hand and restart the resource to apply changes.
@@ -26,7 +26,7 @@ function nexCrafting.Config.Get(path)
 end
 
 -- Push the current config down to a requesting client.
-RegisterNetEvent('nex-crafting:server:requestConfig', function()
+RegisterNetEvent('nexdev_crafting:server:requestConfig', function()
     local src = source
-    TriggerClientEvent('nex-crafting:client:receiveConfig', src, nexCrafting.ConfigData or {})
+    TriggerClientEvent('nexdev_crafting:client:receiveConfig', src, nexCrafting.ConfigData or {})
 end)

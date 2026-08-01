@@ -1,5 +1,5 @@
 -- ============================================================
--- nex-Crafting | Dummy / demo data
+-- nexdev_crafting | Dummy / demo data
 -- ============================================================
 -- Sample recipe groups, recipes and a public bench that all reference
 -- DEFAULT ox_inventory item & weapon names (so crafting actually succeeds —

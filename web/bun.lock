@@ -3,7 +3,7 @@
   "configVersion": 1,
   "workspaces": {
     "": {
-      "name": "nex-crafting-ui",
+      "name": "nexdev_crafting-ui",
       "dependencies": {
         "framer-motion": "^12.39.0",
         "react": "^18.3.1",

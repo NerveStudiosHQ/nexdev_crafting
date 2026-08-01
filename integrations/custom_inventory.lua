@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Custom Inventory Adapter
+    nexdev_crafting | Custom Inventory Adapter
     ==================================================
     Standalone adapter for any inventory resource.
     Set settings.inventory.mode = 'custom' in settings/general.lua.

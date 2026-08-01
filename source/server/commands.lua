@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Server Commands
+    nexdev_crafting | Server Commands
     Registers the creator command + alias (configurable via settings.commands).
 ]]
 
@@ -11,7 +11,7 @@ CreateThread(function()
 
     local function openCreator(src)
         if not src or src == 0 then
-            print('^1[nex-Crafting]^7 This command can only be used by players.')
+            print('^1[nexdev_crafting]^7 This command can only be used by players.')
             return
         end
 
@@ -20,7 +20,7 @@ CreateThread(function()
         if nexCrafting.SendCreatorData then
             nexCrafting.SendCreatorData(src)
         else
-            print('^1[nex-Crafting]^7 SendCreatorData not loaded yet — startup race.')
+            print('^1[nexdev_crafting]^7 SendCreatorData not loaded yet — startup race.')
         end
     end
 
@@ -30,5 +30,5 @@ CreateThread(function()
         RegisterCommand(aliasCmd, function(src) openCreator(src) end, false)
     end
 
-    print(('^2[nex-Crafting]^7 Commands registered: /%s, /%s'):format(creatorCmd, aliasCmd))
+    print(('^2[nexdev_crafting]^7 Commands registered: /%s, /%s'):format(creatorCmd, aliasCmd))
 end)

@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Client Bridge
+    nexdev_crafting | Client Bridge
     Unified client-side framework access.
 ]]
 
@@ -37,6 +37,6 @@ function Bridge.Notify(data)
     end
 end
 
-RegisterNetEvent('nex-crafting:client:notify', function(data)
+RegisterNetEvent('nexdev_crafting:client:notify', function(data)
     Bridge.Notify(data)
 end)

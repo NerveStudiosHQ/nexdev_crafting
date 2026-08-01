@@ -1,5 +1,5 @@
 --[[
-    nex-Crafting | Server Inventory (internal helpers)
+    nexdev_crafting | Server Inventory (internal helpers)
     Higher-level helpers that build on the atomic operations in editable/sv_inventory.lua.
 ]]
 
